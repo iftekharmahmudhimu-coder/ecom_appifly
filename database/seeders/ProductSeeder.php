@@ -13,6 +13,11 @@ class ProductSeeder extends Seeder
      */
     public function run(): void
     {
+        // Check if products already exist
+        if (Product::count() > 0) {
+            return; // Already seeded
+        }
+
         $products = [
             ['name' => 'Wireless Headphones', 'description' => 'Premium wireless headphones with noise cancellation', 'price' => 199.99, 'cost' => 80],
             ['name' => 'USB-C Cable', 'description' => 'Fast charging USB-C cable, 2 meters', 'price' => 19.99, 'cost' => 5],

@@ -10,7 +10,7 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        // Admin User
+        // Admin User (Superadmin)
         $admin = User::firstOrCreate(
             ['email' => 'admin@example.com'],
             [
@@ -18,6 +18,8 @@ class UserSeeder extends Seeder
                 'userid' => 'admin',
                 'password' => Hash::make('password'),
                 'is_active' => true,
+                'is_superadmin' => true,  // Super admin - can access all menus
+                'can_access_admin_panel' => true,
             ]
         );
         $admin->assignRole('admin');
@@ -30,6 +32,8 @@ class UserSeeder extends Seeder
                 'userid' => 'manager',
                 'password' => Hash::make('password'),
                 'is_active' => true,
+                'is_superadmin' => false,
+                'can_access_admin_panel' => true,
             ]
         );
         $manager->assignRole('manager');
@@ -42,6 +46,7 @@ class UserSeeder extends Seeder
                 'userid' => 'user',
                 'password' => Hash::make('password'),
                 'is_active' => true,
+                'is_superadmin' => false,
             ]
         );
         $user->assignRole('user');
@@ -55,6 +60,7 @@ class UserSeeder extends Seeder
                     'userid' => "user_{$i}",
                     'password' => Hash::make('password'),
                     'is_active' => true,
+                    'is_superadmin' => false,
                 ]
             );
         }

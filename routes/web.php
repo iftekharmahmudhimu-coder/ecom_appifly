@@ -5,15 +5,15 @@ use App\Http\Controllers\Admin\UsersController;
 use App\Http\Controllers\Admin\OrdersController;
 use App\Http\Controllers\Admin\ProductsController;
 use App\Http\Controllers\Admin\SettingsController;
-use App\Http\Controllers\Admin\MenuController;
+use App\Http\Controllers\MenuController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 // Redirect home to dashboard
 Route::redirect('/', 'dashboard');
 
-// Protected Routes with Auth and Password Verification
-Route::middleware(['auth', 'password_change_verify'])->group(function () {
+// Protected Routes with Auth and Password Verification  ', 'password_change_verify'
+Route::middleware(['auth'])->group(function () {
     // Dashboard
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('dashboard/get-data', [DashboardController::class, 'get_data'])->name('dashboard.get-data');
@@ -42,9 +42,11 @@ Route::middleware(['auth', 'password_change_verify'])->group(function () {
         Route::post('settings/clear-cache', [SettingsController::class, 'clearCache'])->name('settings.clearCache');
         Route::get('settings/health', [SettingsController::class, 'getHealthStatus'])->name('settings.health');
 
-        // Menu Management (Admin only)
-        Route::resource('menus', MenuController::class)->middleware('permission:manage_roles');
-        Route::get('menus/user/get', [MenuController::class, 'getMenus'])->name('menus.getMenus');
+        // Menu Management
+        Route::resource('menus', MenuController::class);
+        Route::get('menus/accessible/get', [MenuController::class, 'getAccessibleMenus'])->name('menus.accessible');
+        Route::post('menus/{menu}/attach-permissions', [MenuController::class, 'attachPermissions'])->name('menus.attachPermissions');
+        Route::delete('menus/{menu}/permissions/{permission}', [MenuController::class, 'detachPermission'])->name('menus.detachPermission');
     });
 });
 

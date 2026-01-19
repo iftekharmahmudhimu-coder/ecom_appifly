@@ -50,6 +50,7 @@ class PermissionSeeder extends Seeder
             // Role & Permission management
             'manage_roles',
             'manage_permissions',
+            'manage_menus',
         ];
 
         foreach ($permissions as $permission) {

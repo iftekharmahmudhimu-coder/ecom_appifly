@@ -2,7 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\Menu;
+use App\Policies\MenuPolicy;
 use App\Services\MenuService;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -21,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Register policies
+        Gate::policy(Menu::class, MenuPolicy::class);
+
         // Share user menus with all views
         View::composer('*', function ($view) {
             if (auth()->check()) {

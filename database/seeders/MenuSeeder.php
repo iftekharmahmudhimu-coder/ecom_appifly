@@ -26,6 +26,7 @@ class MenuSeeder extends Seeder
             'manage_orders' => Permission::firstOrCreate(['name' => 'manage_orders', 'guard_name' => 'web']),
             'manage_products' => Permission::firstOrCreate(['name' => 'manage_products', 'guard_name' => 'web']),
             'manage_settings' => Permission::firstOrCreate(['name' => 'manage_settings', 'guard_name' => 'web']),
+            'manage_menus' => Permission::firstOrCreate(['name' => 'manage_menus', 'guard_name' => 'web']),
         ];
 
         // Create main menu items
@@ -106,5 +107,15 @@ class MenuSeeder extends Seeder
             'is_active' => true,
         ]);
         $productCreate->permissions()->sync([$permissions['manage_products']->id]);
+
+        // Create Menus menu
+        $menus = Menu::create([
+            'name' => 'Menus',
+            'icon' => 'Settings',
+            'route' => 'admin.menus.index',
+            'order' => 6,
+            'is_active' => true,
+        ]);
+        $menus->permissions()->sync([$permissions['manage_menus']->id]);
     }
 }

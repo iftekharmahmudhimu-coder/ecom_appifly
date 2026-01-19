@@ -18,47 +18,72 @@
 
     <!-- Navigation Menu -->
     <nav class="flex-1 overflow-y-auto py-6 px-3 space-y-2">
-        <!-- Dashboard -->
-        <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg {{ request()->routeIs('dashboard') ? 'bg-indigo-500 text-white' : 'text-indigo-100 hover:bg-indigo-500/30' }} transition">
-            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-            <span class="font-medium">Dashboard</span>
-        </a>
+        @php
+            use App\Services\MenuService;
+            $menus = MenuService::getMenusForUser(auth()->user());
+        @endphp
+
+        @forelse($menus as $menu)
+            @if($menu['children'] && count($menu['children']) > 0)
+                <!-- Menu with Submenu -->
+                <div x-data="{ open: @js($menu['is_active']) }" class="space-y-1">
+                    <button @click="open = !open" class="w-full flex items-center justify-between px-4 py-3 rounded-lg {{ $menu['is_active'] ? 'bg-indigo-500 text-white' : 'text-indigo-100 hover:bg-indigo-500/30' }} transition group">
+                        <div class="flex items-center gap-3">
+                            @if($menu['icon'])
+                                <i data-lucide="{{ $menu['icon'] }}" class="w-5 h-5"></i>
+                            @endif
+                            <span class="font-medium">{{ $menu['name'] }}</span>
+                        </div>
+                        <svg :class="open && 'rotate-180'" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                        </svg>
+                    </button>
+
+                    <!-- Submenu Items -->
+                    <div x-show="open" class="space-y-1 pl-4">
+                        @foreach($menu['children'] as $submenu)
+                            <a href="{{ $submenu['url'] }}" class="flex items-center gap-3 px-4 py-2 rounded-lg text-indigo-100 hover:bg-indigo-500/30 transition {{ $submenu['is_active'] ? 'bg-indigo-500 text-white' : '' }}">
+                                @if($submenu['icon'])
+                                    <i data-lucide="{{ $submenu['icon'] }}" class="w-4 h-4"></i>
+                                @endif
+                                <span class="font-medium text-sm">{{ $submenu['name'] }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @else
+                <!-- Simple Menu Item (No Submenu) -->
+                <a href="{{ $menu['url'] }}" class="flex items-center gap-3 px-4 py-3 rounded-lg {{ $menu['is_active'] ? 'bg-indigo-500 text-white' : 'text-indigo-100 hover:bg-indigo-500/30' }} transition group">
+                    @if($menu['icon'])
+                        <i data-lucide="{{ $menu['icon'] }}" class="w-5 h-5"></i>
+                    @endif
+                    <span class="font-medium">{{ $menu['name'] }}</span>
+                </a>
+            @endif
+        @empty
+            <!-- Fallback Menu for Superadmin -->
+            <div class="px-4 py-3 text-sm text-indigo-200 text-center">
+                <p class="mb-3">No menu items available</p>
+                @if(auth()->user()->is_superadmin)
+                    <a href="{{ route('admin.menus.index') }}" class="block px-4 py-2 rounded-lg bg-indigo-500 text-white hover:bg-indigo-600 transition text-sm">
+                        Manage Menus
+                    </a>
+                @endif
+            </div>
+        @endforelse
 
         <!-- Separator -->
-        <div class="my-4 border-t border-indigo-500"></div>
+        @if($menus->count() > 0)
+            <div class="my-4 border-t border-indigo-500"></div>
+        @endif
 
-        <!-- Management Section -->
-        <div class="text-xs font-semibold text-indigo-200 uppercase tracking-wider px-4 py-2">Management</div>
-
-        <!-- Users -->
-        <a href="{{ route('admin.users.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg {{ request()->routeIs('admin.users.*') ? 'bg-indigo-500 text-white' : 'text-indigo-100 hover:bg-indigo-500/30' }} transition">
-            <i data-lucide="users" class="w-5 h-5"></i>
-            <span class="font-medium">Users</span>
-        </a>
-
-        <!-- Orders -->
-        <a href="{{ route('admin.orders.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg {{ request()->routeIs('admin.orders.*') ? 'bg-indigo-500 text-white' : 'text-indigo-100 hover:bg-indigo-500/30' }} transition">
-            <i data-lucide="shopping-cart" class="w-5 h-5"></i>
-            <span class="font-medium">Orders</span>
-        </a>
-
-        <!-- Products -->
-        <a href="{{ route('admin.products.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg {{ request()->routeIs('admin.products.*') ? 'bg-indigo-500 text-white' : 'text-indigo-100 hover:bg-indigo-500/30' }} transition">
-            <i data-lucide="box" class="w-5 h-5"></i>
-            <span class="font-medium">Products</span>
-        </a>
-
-        <!-- Separator -->
-        <div class="my-4 border-t border-indigo-500"></div>
-
-        <!-- Settings Section -->
-        <div class="text-xs font-semibold text-indigo-200 uppercase tracking-wider px-4 py-2">Settings</div>
-
-        <!-- Settings -->
-        <a href="{{ route('admin.settings') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg {{ request()->routeIs('admin.settings') ? 'bg-indigo-500 text-white' : 'text-indigo-100 hover:bg-indigo-500/30' }} transition">
-            <i data-lucide="settings" class="w-5 h-5"></i>
-            <span class="font-medium">Settings</span>
-        </a>
+        <!-- Menus Management Link (Fallback for superadmin/authorized users) -->
+        @if(auth()->user()->is_superadmin || auth()->user()->can('manage_menus'))
+            <a href="{{ route('admin.menus.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg {{ request()->routeIs('admin.menus.*') ? 'bg-indigo-500 text-white' : 'text-indigo-100 hover:bg-indigo-500/30' }} transition group">
+                <i data-lucide="settings" class="w-5 h-5"></i>
+                <span class="font-medium">Menus</span>
+            </a>
+        @endif
     </nav>
 
     <!-- User Profile at Bottom -->

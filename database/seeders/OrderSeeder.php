@@ -14,6 +14,11 @@ class OrderSeeder extends Seeder
      */
     public function run(): void
     {
+        // Check if orders already exist
+        if (Order::count() > 0) {
+            return; // Already seeded
+        }
+
         $users = User::all();
 
         if ($users->isEmpty()) {

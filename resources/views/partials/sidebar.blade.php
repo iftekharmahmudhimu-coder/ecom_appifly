@@ -8,6 +8,11 @@
                 </a>
             </li>
             <li>
+                <a href="{{ route('admin.menus.index') }}" class="block px-4 py-2 rounded hover:bg-gray-100 text-gray-700">
+                    Menus
+                </a>
+            </li>
+            <li>
                 <a href="#" class="block px-4 py-2 rounded hover:bg-gray-100 text-gray-700">
                     Orders
                 </a>
