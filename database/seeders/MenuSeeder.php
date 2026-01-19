@@ -1,0 +1,110 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Menu;
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Illuminate\Database\Seeder;
+use Spatie\Permission\Models\Permission;
+
+class MenuSeeder extends Seeder
+{
+    /**
+     * Run the database seeds.
+     */
+    public function run(): void
+    {
+        // Don't truncate - just insert if not exists
+        if (Menu::count() > 0) {
+            return; // Already seeded
+        }
+
+        // Get or create permissions
+        $permissions = [
+            'view_dashboard' => Permission::firstOrCreate(['name' => 'view_dashboard', 'guard_name' => 'web']),
+            'manage_users' => Permission::firstOrCreate(['name' => 'manage_users', 'guard_name' => 'web']),
+            'manage_orders' => Permission::firstOrCreate(['name' => 'manage_orders', 'guard_name' => 'web']),
+            'manage_products' => Permission::firstOrCreate(['name' => 'manage_products', 'guard_name' => 'web']),
+            'manage_settings' => Permission::firstOrCreate(['name' => 'manage_settings', 'guard_name' => 'web']),
+        ];
+
+        // Create main menu items
+        $dashboard = Menu::create([
+            'name' => 'Dashboard',
+            'icon' => 'LayoutDashboard',
+            'route' => 'admin.dashboard',
+            'order' => 1,
+            'is_active' => true,
+        ]);
+        $dashboard->permissions()->sync([$permissions['view_dashboard']->id]);
+
+        $users = Menu::create([
+            'name' => 'Users',
+            'icon' => 'Users',
+            'route' => 'admin.users.index',
+            'order' => 2,
+            'is_active' => true,
+        ]);
+        $users->permissions()->sync([$permissions['manage_users']->id]);
+
+        $orders = Menu::create([
+            'name' => 'Orders',
+            'icon' => 'ShoppingCart',
+            'route' => 'admin.orders.index',
+            'order' => 3,
+            'is_active' => true,
+        ]);
+        $orders->permissions()->sync([$permissions['manage_orders']->id]);
+
+        $products = Menu::create([
+            'name' => 'Products',
+            'icon' => 'Package',
+            'route' => 'admin.products.index',
+            'order' => 4,
+            'is_active' => true,
+        ]);
+        $products->permissions()->sync([$permissions['manage_products']->id]);
+
+        $settings = Menu::create([
+            'name' => 'Settings',
+            'icon' => 'Settings',
+            'route' => 'admin.settings.index',
+            'order' => 5,
+            'is_active' => true,
+        ]);
+        $settings->permissions()->sync([$permissions['manage_settings']->id]);
+
+        // Create submenu for users
+        $userCreate = Menu::create([
+            'name' => 'Create User',
+            'icon' => 'UserPlus',
+            'route' => 'admin.users.create',
+            'parent_id' => $users->id,
+            'order' => 1,
+            'is_active' => true,
+        ]);
+        $userCreate->permissions()->sync([$permissions['manage_users']->id]);
+
+        // Create submenu for orders
+        $orderCreate = Menu::create([
+            'name' => 'Create Order',
+            'icon' => 'Plus',
+            'route' => 'admin.orders.create',
+            'parent_id' => $orders->id,
+            'order' => 1,
+            'is_active' => true,
+        ]);
+        $orderCreate->permissions()->sync([$permissions['manage_orders']->id]);
+
+        // Create submenu for products
+        $productCreate = Menu::create([
+            'name' => 'Create Product',
+            'icon' => 'Plus',
+            'route' => 'admin.products.create',
+            'parent_id' => $products->id,
+            'order' => 1,
+            'is_active' => true,
+        ]);
+        $productCreate->permissions()->sync([$permissions['manage_products']->id]);
+    }
+}
