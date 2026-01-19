@@ -32,7 +32,7 @@ class MenuSeeder extends Seeder
         $dashboard = Menu::create([
             'name' => 'Dashboard',
             'icon' => 'LayoutDashboard',
-            'route' => 'admin.dashboard',
+            'route' => 'dashboard',
             'order' => 1,
             'is_active' => true,
         ]);
@@ -68,7 +68,7 @@ class MenuSeeder extends Seeder
         $settings = Menu::create([
             'name' => 'Settings',
             'icon' => 'Settings',
-            'route' => 'admin.settings.index',
+            'route' => 'admin.settings',
             'order' => 5,
             'is_active' => true,
         ]);
