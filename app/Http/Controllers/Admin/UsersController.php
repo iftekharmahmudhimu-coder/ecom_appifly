@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rules\Password;
 
 class UsersController extends Controller
 {
@@ -13,7 +14,8 @@ class UsersController extends Controller
      */
     public function index()
     {
-        $users = User::paginate(15);
+        $users = User::latest()
+            ->paginate(15);
         return view('admin.users.index', compact('users'));
     }
 
@@ -32,15 +34,27 @@ class UsersController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'unique:users'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'role' => ['required', 'string', 'in:admin,user'],
+            'email' => ['required', 'email', 'unique:users,email'],
+            'password' => ['required', 'confirmed', Password::defaults()],
+            'role' => ['nullable', 'string', 'in:admin,user,manager'],
         ]);
 
-        $validated['password'] = bcrypt($validated['password']);
-        User::create($validated);
+        try {
+            $validated['password'] = bcrypt($validated['password']);
+            $user = User::create($validated);
 
-        return redirect()->route('admin.users.index')->with('success', 'User created successfully');
+            // Assign role if provided
+            if (!empty($validated['role'])) {
+                $user->assignRole($validated['role']);
+            }
+
+            return redirect()->route('admin.users.index')
+                ->with('success', 'User created successfully. Email: ' . $user->email);
+        } catch (\Exception $e) {
+            return back()
+                ->withInput()
+                ->with('error', 'Failed to create user: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -59,12 +73,31 @@ class UsersController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email,' . $user->id],
-            'role' => ['required', 'string', 'in:admin,user'],
+            'password' => ['nullable', 'confirmed', Password::defaults()],
+            'role' => ['nullable', 'string', 'in:admin,user,manager'],
         ]);
 
-        $user->update($validated);
+        try {
+            if (!empty($validated['password'])) {
+                $validated['password'] = bcrypt($validated['password']);
+            } else {
+                unset($validated['password']);
+            }
 
-        return redirect()->route('admin.users.index')->with('success', 'User updated successfully');
+            $user->update($validated);
+
+            // Update role if provided
+            if (!empty($validated['role'])) {
+                $user->syncRoles($validated['role']);
+            }
+
+            return redirect()->route('admin.users.index')
+                ->with('success', 'User updated successfully');
+        } catch (\Exception $e) {
+            return back()
+                ->withInput()
+                ->with('error', 'Failed to update user: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -72,7 +105,39 @@ class UsersController extends Controller
      */
     public function destroy(User $user)
     {
-        $user->delete();
-        return redirect()->route('admin.users.index')->with('success', 'User deleted successfully');
+        // Prevent deleting the authenticated user
+        if ($user->id === auth()->id()) {
+            return redirect()->route('admin.users.index')
+                ->with('error', 'You cannot delete your own account');
+        }
+
+        try {
+            $user->delete();
+            return redirect()->route('admin.users.index')
+                ->with('success', 'User deleted successfully');
+        } catch (\Exception $e) {
+            return back()
+                ->with('error', 'Failed to delete user: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Search users via AJAX
+     */
+    public function search(Request $request)
+    {
+        $query = $request->input('q');
+
+        if (strlen($query) < 2) {
+            return response()->json([]);
+        }
+
+        $users = User::where('name', 'like', "%{$query}%")
+            ->orWhere('email', 'like', "%{$query}%")
+            ->limit(10)
+            ->select('id', 'name', 'email')
+            ->get();
+
+        return response()->json($users);
     }
 }
