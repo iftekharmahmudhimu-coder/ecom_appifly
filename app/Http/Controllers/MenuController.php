@@ -14,7 +14,7 @@ class MenuController extends Controller
      */
     public function index()
     {
-        Gate::authorize('viewAny', Menu::class);
+        // Gate::authorize('viewAny', Menu::class);
 
         $menus = Menu::with(['parent', 'permissions'])->get();
 
@@ -26,7 +26,7 @@ class MenuController extends Controller
      */
     public function create()
     {
-        Gate::authorize('create', Menu::class);
+        // Gate::authorize('create', Menu::class);
 
         $parentMenus = Menu::whereNull('parent_id')->where('is_active', true)->get();
         $permissions = Permission::all();

@@ -27,6 +27,7 @@ class MenuSeeder extends Seeder
             'manage_products' => Permission::firstOrCreate(['name' => 'manage_products', 'guard_name' => 'web']),
             'manage_settings' => Permission::firstOrCreate(['name' => 'manage_settings', 'guard_name' => 'web']),
             'manage_menus' => Permission::firstOrCreate(['name' => 'manage_menus', 'guard_name' => 'web']),
+            'manage_permissions' => Permission::firstOrCreate(['name' => 'manage_permissions', 'guard_name' => 'web']),
         ];
 
         // Create main menu items
@@ -117,5 +118,37 @@ class MenuSeeder extends Seeder
             'is_active' => true,
         ]);
         $menus->permissions()->sync([$permissions['manage_menus']->id]);
+
+        // Create Permissions & Roles menu
+        $permissions_menu = Menu::create([
+            'name' => 'Permissions',
+            'icon' => 'ShieldCheck',
+            'route' => 'admin.permissions.index',
+            'order' => 7,
+            'is_active' => true,
+        ]);
+        $permissions_menu->permissions()->sync([$permissions['manage_permissions']->id]);
+
+        // Create submenu for permissions
+        $permissions_roles = Menu::create([
+            'name' => 'Roles & Permissions',
+            'icon' => 'UserCheck',
+            'route' => 'admin.permissions.roles',
+            'parent_id' => $permissions_menu->id,
+            'order' => 1,
+            'is_active' => true,
+        ]);
+        $permissions_roles->permissions()->sync([$permissions['manage_permissions']->id]);
+
+        // Create submenu for scanning
+        $permissions_scan = Menu::create([
+            'name' => 'Scan Controllers',
+            'icon' => 'Search',
+            'route' => 'admin.permissions.scan',
+            'parent_id' => $permissions_menu->id,
+            'order' => 2,
+            'is_active' => true,
+        ]);
+        $permissions_scan->permissions()->sync([$permissions['manage_permissions']->id]);
     }
 }

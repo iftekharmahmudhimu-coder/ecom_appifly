@@ -16,55 +16,65 @@
         </a>
     </div>
 
-    <!-- Filters -->
-    <div class="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4">
-        <input type="text" placeholder="Search products..." class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
-        <select class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option>All Categories</option>
-            <option>Electronics</option>
-            <option>Clothing</option>
-            <option>Books</option>
-        </select>
-        <select class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option>All Status</option>
-            <option>Active</option>
-            <option>Inactive</option>
-        </select>
-        <button class="px-4 py-2 bg-gray-200 text-gray-900 rounded-lg hover:bg-gray-300 transition font-medium">
-            Reset Filters
-        </button>
-    </div>
-
     <!-- Products Table -->
     <x-admin-datatable title="All Products">
         <table id="productsTable" class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">#</th>
                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Product Name</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Category</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">SKU</th>
                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Price</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Stock</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Quantity</th>
                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Status</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Created</th>
                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Action</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-200">
-                <tr class="hover:bg-gray-50 transition">
-                    <td class="px-6 py-4 text-sm font-medium text-gray-900">Product 1</td>
-                    <td class="px-6 py-4 text-sm text-gray-700">Electronics</td>
-                    <td class="px-6 py-4 text-sm font-semibold text-gray-900">$99.99</td>
-                    <td class="px-6 py-4 text-sm text-gray-600">45 units</td>
-                    <td class="px-6 py-4 text-sm">
-                        <span class="px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">Active</span>
-                    </td>
-                    <td class="px-6 py-4 text-sm">
-                        <div class="flex items-center gap-2">
-                            <a href="{{ route('admin.products.edit', 1) }}" class="text-indigo-600 hover:text-indigo-900">Edit</a>
-                            <button class="text-red-600 hover:text-red-900">Delete</button>
-                        </div>
-                    </td>
-                </tr>
             </tbody>
         </table>
     </x-admin-datatable>
+
+    @push('styles')
+        <link href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    @endpush
+
+    @push('scripts')
+        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+        <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+        <script>
+            $(function() {
+                $('#productsTable').DataTable({
+                    serverSide: true,
+                    processing: true,
+                    ajax: "{{ route('admin.products.getData') }}",
+                    columns: [
+                        {data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false},
+                        {data: 'name', name: 'name'},
+                        {data: 'sku', name: 'sku'},
+                        {data: 'price', name: 'price'},
+                        {data: 'quantity', name: 'quantity'},
+                        {data: 'status', name: 'status', orderable: false},
+                        {data: 'created_at', name: 'created_at'},
+                        {data: 'action', name: 'action', orderable: false, searchable: false}
+                    ],
+                    order: [[6, 'desc']],
+                    responsive: true,
+                    lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+                });
+            });
+
+            function deleteProduct(id) {
+                if(confirm('Are you sure you want to delete this product?')) {
+                    let form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '/admin/products/' + id;
+                    form.innerHTML = '@method("DELETE") @csrf';
+                    document.body.appendChild(form);
+                    form.submit();
+                }
+            }
+        </script>
+    @endpush
 </x-admin-layout>

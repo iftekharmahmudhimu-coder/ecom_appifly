@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password;
+use Yajra\DataTables\Facades\DataTables;
 
 class UsersController extends Controller
 {
@@ -14,9 +15,61 @@ class UsersController extends Controller
      */
     public function index()
     {
-        $users = User::latest()
-            ->paginate(15);
-        return view('admin.users.index', compact('users'));
+        return view('admin.users.index');
+    }
+
+    /**
+     * Get users data for DataTable.
+     */
+    public function getData()
+    {
+        $users = User::query()->latest();
+
+        return DataTables::of($users)
+            ->addIndexColumn()
+            ->addColumn('avatar', function ($user) {
+                return '<img src="https://ui-avatars.com/api/?name=' . urlencode($user->name) . '" alt="' . $user->name . '" class="w-8 h-8 rounded-full">';
+            })
+            ->addColumn('name', function ($user) {
+                return '<div class="flex items-center gap-3">
+                    <img src="https://ui-avatars.com/api/?name=' . urlencode($user->name) . '" alt="' . $user->name . '" class="w-8 h-8 rounded-full">
+                    <span class="text-sm font-medium text-gray-900">' . $user->name . '</span>
+                </div>';
+            })
+            ->addColumn('email', function ($user) {
+                return $user->email;
+            })
+            ->addColumn('roles', function ($user) {
+                $roles = $user->roles->pluck('name')->toArray();
+                if (empty($roles)) {
+                    return '<span class="px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">No Role</span>';
+                }
+                return collect($roles)->map(function ($role) {
+                    $colors = [
+                        'admin' => 'bg-red-100 text-red-800',
+                        'manager' => 'bg-blue-100 text-blue-800',
+                        'user' => 'bg-green-100 text-green-800',
+                    ];
+                    $color = $colors[$role] ?? 'bg-gray-100 text-gray-800';
+                    return '<span class="px-3 py-1 rounded-full text-xs font-medium ' . $color . '">' . ucfirst($role) . '</span>';
+                })->implode(' ');
+            })
+            ->addColumn('status', function ($user) {
+                $status = $user->is_active ? 'Active' : 'Inactive';
+                $color = $user->is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+                return '<span class="px-3 py-1 rounded-full text-xs font-medium ' . $color . '">' . $status . '</span>';
+            })
+            ->addColumn('created_at', function ($user) {
+                return $user->created_at->format('M d, Y');
+            })
+            ->addColumn('action', function ($user) {
+                return '<div class="flex items-center gap-2">
+                    <a href="' . route('admin.users.edit', $user->id) . '" class="text-indigo-600 hover:text-indigo-900 text-sm font-medium">Edit</a>
+                    <button onclick="deleteUser(' . $user->id . ')" class="text-red-600 hover:text-red-900 text-sm font-medium">Delete</button>
+                </div>';
+            })
+            ->rawColumns(['avatar', 'name', 'roles', 'status', 'action'])
+            ->make(true);
     }
 
     /**

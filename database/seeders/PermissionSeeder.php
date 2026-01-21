@@ -6,6 +6,7 @@ use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use App\Services\PermissionService;
 
 class PermissionSeeder extends Seeder
 {
@@ -14,53 +15,13 @@ class PermissionSeeder extends Seeder
      */
     public function run(): void
     {
-        // Create permissions
-        $permissions = [
-            // Dashboard permissions
-            'view_dashboard',
+        // Use PermissionService to dynamically extract permissions from controllers
+        $permissionService = new PermissionService();
 
-            // User permissions
-            'view_users',
-            'create_users',
-            'edit_users',
-            'delete_users',
-            'manage_users',
+        // Sync all permissions from controllers
+        $permissionService->syncPermissionsToDatabase();
 
-            // Order permissions
-            'view_orders',
-            'create_orders',
-            'edit_orders',
-            'delete_orders',
-            'manage_orders',
-            'update_order_status',
-
-            // Product permissions
-            'view_products',
-            'create_products',
-            'edit_products',
-            'delete_products',
-            'manage_products',
-
-            // Settings permissions
-            'view_settings',
-            'edit_settings',
-            'manage_settings',
-            'clear_cache',
-
-            // Role & Permission management
-            'manage_roles',
-            'manage_permissions',
-            'manage_menus',
-        ];
-
-        foreach ($permissions as $permission) {
-            Permission::firstOrCreate([
-                'name' => $permission,
-                'guard_name' => 'web',
-            ]);
-        }
-
-        // Create roles
+        // Create roles if they don't exist
         $adminRole = Role::firstOrCreate([
             'name' => 'admin',
             'guard_name' => 'web',
@@ -76,8 +37,11 @@ class PermissionSeeder extends Seeder
             'guard_name' => 'web',
         ]);
 
+        // Get all permissions
+        $allPermissions = Permission::pluck('name')->toArray();
+
         // Assign all permissions to admin
-        $adminRole->syncPermissions($permissions);
+        $adminRole->syncPermissions($allPermissions);
 
         // Assign selected permissions to manager
         $managerPermissions = [
@@ -90,6 +54,10 @@ class PermissionSeeder extends Seeder
             'view_products',
             'view_settings',
         ];
+        // Filter to only existing permissions
+        $managerPermissions = array_filter($managerPermissions, function ($permission) use ($allPermissions) {
+            return in_array($permission, $allPermissions);
+        });
         $managerRole->syncPermissions($managerPermissions);
 
         // Assign limited permissions to user
@@ -97,6 +65,10 @@ class PermissionSeeder extends Seeder
             'view_dashboard',
             'view_orders',
         ];
+        // Filter to only existing permissions
+        $userPermissions = array_filter($userPermissions, function ($permission) use ($allPermissions) {
+            return in_array($permission, $allPermissions);
+        });
         $userRole->syncPermissions($userPermissions);
     }
 }

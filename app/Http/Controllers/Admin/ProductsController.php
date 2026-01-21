@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Yajra\DataTables\Facades\DataTables;
 
 class ProductsController extends Controller
 {
@@ -13,10 +14,51 @@ class ProductsController extends Controller
      */
     public function index()
     {
-        $products = Product::latest()
-            ->paginate(15);
+        return view('admin.products.index');
+    }
 
-        return view('admin.products.index', compact('products'));
+    /**
+     * Get products data for DataTable
+     */
+    public function getData()
+    {
+        $products = Product::query()->latest();
+
+        return DataTables::of($products)
+            ->addIndexColumn()
+            ->addColumn('name', function (Product $product) {
+                return '<strong>' . htmlspecialchars($product->name) . '</strong>';
+            })
+            ->addColumn('sku', function (Product $product) {
+                return '<code>' . htmlspecialchars($product->sku) . '</code>';
+            })
+            ->addColumn('price', function (Product $product) {
+                return '$' . number_format($product->price, 2);
+            })
+            ->addColumn('quantity', function (Product $product) {
+                $badge = $product->quantity > 0
+                    ? '<span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">' . $product->quantity . '</span>'
+                    : '<span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Out</span>';
+                return $badge;
+            })
+            ->addColumn('status', function (Product $product) {
+                $statusColor = $product->is_active
+                    ? 'bg-green-100 text-green-800'
+                    : 'bg-red-100 text-red-800';
+                $statusText = $product->is_active ? 'Active' : 'Inactive';
+                return '<span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ' . $statusColor . '">' . $statusText . '</span>';
+            })
+            ->addColumn('created_at', function (Product $product) {
+                return $product->created_at->format('M d, Y');
+            })
+            ->addColumn('action', function (Product $product) {
+                $viewBtn = '<a href="' . route('admin.products.show', $product) . '" class="text-blue-600 hover:text-blue-900 font-medium text-sm">View</a>';
+                $editBtn = '<a href="' . route('admin.products.edit', $product) . '" class="text-indigo-600 hover:text-indigo-900 font-medium text-sm ml-3">Edit</a>';
+                $deleteBtn = '<button type="button" onclick="deleteProduct(' . $product->id . ')" class="text-red-600 hover:text-red-900 font-medium text-sm ml-3">Delete</button>';
+                return $viewBtn . $editBtn . $deleteBtn;
+            })
+            ->rawColumns(['name', 'sku', 'quantity', 'status', 'action'])
+            ->make(true);
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Yajra\DataTables\Facades\DataTables;
 
 class OrdersController extends Controller
 {
@@ -14,11 +15,53 @@ class OrdersController extends Controller
      */
     public function index()
     {
-        $orders = Order::with('user')
-            ->latest()
-            ->paginate(15);
+        return view('admin.orders.index');
+    }
 
-        return view('admin.orders.index', compact('orders'));
+    /**
+     * Get orders data for DataTable.
+     */
+    public function getData()
+    {
+        $orders = Order::with('user')->latest();
+
+        return DataTables::of($orders)
+            ->addIndexColumn()
+            ->addColumn('order_number', function ($order) {
+                return '<a href="' . route('admin.orders.show', $order->id) . '" class="text-indigo-600 hover:text-indigo-900 font-medium">' . $order->order_number . '</a>';
+            })
+            ->addColumn('user_name', function ($order) {
+                return $order->user->name ?? 'N/A';
+            })
+            ->addColumn('user_email', function ($order) {
+                return $order->user->email ?? 'N/A';
+            })
+            ->addColumn('total_amount', function ($order) {
+                return $order->currency . ' ' . number_format($order->total_amount, 2);
+            })
+            ->addColumn('status', function ($order) {
+                $statusColors = [
+                    'pending' => 'bg-yellow-100 text-yellow-800',
+                    'processing' => 'bg-blue-100 text-blue-800',
+                    'shipped' => 'bg-purple-100 text-purple-800',
+                    'delivered' => 'bg-green-100 text-green-800',
+                    'cancelled' => 'bg-red-100 text-red-800',
+                ];
+                $color = $statusColors[$order->status] ?? 'bg-gray-100 text-gray-800';
+                return '<span class="px-3 py-1 rounded-full text-xs font-medium ' . $color . '">' . ucfirst($order->status) . '</span>';
+            })
+            ->addColumn('created_at', function ($order) {
+                return $order->created_at->format('M d, Y');
+            })
+            ->addColumn('action', function ($order) {
+                return '<div class="flex items-center gap-2">
+                    <a href="' . route('admin.orders.show', $order->id) . '" class="text-indigo-600 hover:text-indigo-900 text-sm font-medium">View</a>
+                    <a href="' . route('admin.orders.edit', $order->id) . '" class="text-blue-600 hover:text-blue-900 text-sm font-medium">Edit</a>
+                    <button onclick="deleteOrder(' . $order->id . ')" class="text-red-600 hover:text-red-900 text-sm font-medium">Delete</button>
+                </div>';
+            })
+            ->rawColumns(['order_number', 'status', 'action'])
+            ->make(true);
     }
 
     /**
