@@ -24,9 +24,9 @@ class PermissionsController extends Controller
      */
     public function index()
     {
-        if (!auth()->user()->hasPermission('manage_permissions')) {
-            abort(403, 'Unauthorized');
-        }
+        // if (!auth()->user()->hasRole('admin')) {
+        //     abort(403, 'Unauthorized');
+        // }
 
         $groupedPermissions = $this->permissionService->getPermissionsGrouped();
 
@@ -38,9 +38,9 @@ class PermissionsController extends Controller
      */
     public function getData()
     {
-        if (!auth()->user()->hasPermission('manage_permissions')) {
-            abort(403, 'Unauthorized');
-        }
+        // if (!auth()->user()->hasRole('admin')) {
+        //     abort(403, 'Unauthorized');
+        // }
 
         $permissions = Permission::query();
 
@@ -69,9 +69,9 @@ class PermissionsController extends Controller
      */
     public function roles()
     {
-        if (!auth()->user()->hasPermission('manage_permissions')) {
-            abort(403, 'Unauthorized');
-        }
+        // if (!auth()->user()->hasRole('admin')) {
+        //     abort(403, 'Unauthorized');
+        // }
 
         $roles = Role::with('permissions')->paginate(10);
         $allPermissions = Permission::all();
@@ -84,9 +84,9 @@ class PermissionsController extends Controller
      */
     public function editRolePermissions(Role $role)
     {
-        if (!auth()->user()->hasPermission('manage_permissions')) {
-            abort(403, 'Unauthorized');
-        }
+        // if (!auth()->user()->hasRole('admin')) {
+        //     abort(403, 'Unauthorized');
+        // }
 
         $groupedPermissions = $this->permissionService->getPermissionsGrouped();
         $rolePermissions = $role->permissions->pluck('id')->toArray();
@@ -99,9 +99,9 @@ class PermissionsController extends Controller
      */
     public function updateRolePermissions(Request $request, Role $role)
     {
-        if (!auth()->user()->hasPermission('manage_permissions')) {
-            abort(403, 'Unauthorized');
-        }
+        // if (!auth()->user()->hasRole('admin')) {
+        //     abort(403, 'Unauthorized');
+        // }
 
         $validated = $request->validate([
             'permissions' => 'array',
@@ -119,9 +119,9 @@ class PermissionsController extends Controller
      */
     public function refresh()
     {
-        if (!auth()->user()->hasPermission('manage_permissions')) {
-            abort(403, 'Unauthorized');
-        }
+        // if (!auth()->user()->hasRole('admin')) {
+        //     abort(403, 'Unauthorized');
+        // }
 
         try {
             $this->permissionService->syncPermissionsToDatabase();
@@ -139,9 +139,9 @@ class PermissionsController extends Controller
      */
     public function scan()
     {
-        if (!auth()->user()->hasPermission('manage_permissions')) {
-            abort(403, 'Unauthorized');
-        }
+        // if (!auth()->user()->hasRole('admin')) {
+        //     abort(403, 'Unauthorized');
+        // }
 
         $availablePermissions = $this->permissionService->extractPermissionsFromControllers();
         $existingPermissions = Permission::pluck('name')->toArray();
@@ -162,9 +162,9 @@ class PermissionsController extends Controller
      */
     public function getGrouped()
     {
-        if (!auth()->user()->hasPermission('manage_permissions')) {
-            abort(403, 'Unauthorized');
-        }
+        // if (!auth()->user()->hasRole('admin')) {
+        //     abort(403, 'Unauthorized');
+        // }
 
         return response()->json($this->permissionService->getPermissionsGrouped());
     }

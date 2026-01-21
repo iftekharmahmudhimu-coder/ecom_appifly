@@ -54,7 +54,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('roles/{role}/edit', [PermissionsController::class, 'editRolePermissions'])->name('edit-role');
             Route::put('roles/{role}', [PermissionsController::class, 'updateRolePermissions'])->name('update-role');
             Route::get('scan', [PermissionsController::class, 'scan'])->name('scan');
-            Route::get('refresh', [PermissionsController::class, 'refresh'])->name('refresh');
+            Route::match(['get', 'post'], 'refresh', [PermissionsController::class, 'refresh'])->name('refresh');
             Route::get('grouped', [PermissionsController::class, 'getGrouped'])->name('grouped');
         });
 

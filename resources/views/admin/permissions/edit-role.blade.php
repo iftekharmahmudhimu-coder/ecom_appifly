@@ -65,7 +65,7 @@
                                     type="checkbox" 
                                     class="resource-select"
                                     data-resource="{{ $resource }}"
-                                    {{ count(array_intersect($rolePermissions, $permissions->pluck('id')->toArray())) === count($permissions) ? 'checked' : '' }}
+                                    {{ count(array_intersect($rolePermissions, array_map(function($p) { return $p->id; }, $permissions))) === count($permissions) ? 'checked' : '' }}
                                 >
                                 <label class="font-semibold text-gray-800 cursor-pointer capitalize">
                                     {{ str_replace('_', ' ', $resource) }}
