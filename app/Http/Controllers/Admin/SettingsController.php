@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 
 class SettingsController extends Controller
 {
@@ -56,11 +59,11 @@ class SettingsController extends Controller
     /**
      * Clear application cache.
      */
-    public function clearCache(Request $request)
+    public function clear_cache(Request $request)
     {
         try {
-            \Artisan::call('cache:clear');
-            \Artisan::call('config:clear');
+            Artisan::call('cache:clear');
+            Artisan::call('config:clear');
 
             return redirect()->back()
                 ->with('success', 'Application cache cleared successfully');
@@ -73,13 +76,13 @@ class SettingsController extends Controller
     /**
      * Get system health status
      */
-    public function getHealthStatus()
+    public function get_health_status()
     {
         $health = [
-            'database' => $this->checkDatabase(),
-            'cache' => $this->checkCache(),
-            'storage' => $this->checkStorage(),
-            'permissions' => $this->checkPermissions(),
+            'database' => $this->check_database(),
+            'cache' => $this->check_cache(),
+            'storage' => $this->check_storage(),
+            'permissions' => $this->check_permissions(),
         ];
 
         return response()->json($health);
@@ -88,10 +91,10 @@ class SettingsController extends Controller
     /**
      * Check database connection
      */
-    private function checkDatabase()
+    private function check_database()
     {
         try {
-            \DB::connection()->getPdo();
+            DB::connection()->getPdo();
             return ['status' => 'success', 'message' => 'Database connected'];
         } catch (\Exception $e) {
             return ['status' => 'error', 'message' => 'Database connection failed: ' . $e->getMessage()];
@@ -101,12 +104,12 @@ class SettingsController extends Controller
     /**
      * Check cache driver
      */
-    private function checkCache()
+    private function check_cache()
     {
         try {
-            \Cache::put('health_check', 'ok', 60);
-            $value = \Cache::get('health_check');
-            \Cache::forget('health_check');
+            Cache::put('health_check', 'ok', 60);
+            $value = Cache::get('health_check');
+            Cache::forget('health_check');
 
             return ['status' => 'success', 'message' => 'Cache driver working'];
         } catch (\Exception $e) {
@@ -117,7 +120,7 @@ class SettingsController extends Controller
     /**
      * Check storage write permissions
      */
-    private function checkStorage()
+    private function check_storage()
     {
         try {
             $path = storage_path('logs/health-check.log');
@@ -133,11 +136,11 @@ class SettingsController extends Controller
     /**
      * Check file permissions
      */
-    private function checkPermissions()
+    private function check_permissions()
     {
         $permissions = [
-            'storage' => is_writable(storage_path()),
-            'bootstrap_cache' => is_writable(bootstrap_path('cache')),
+            'storage' => is_writable(\storage_path()),
+            'bootstrap_cache' => is_writable(base_path('bootstrap/cache')),
         ];
 
         if (in_array(false, $permissions)) {

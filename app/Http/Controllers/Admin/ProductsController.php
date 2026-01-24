@@ -4,6 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\Category;
+use App\Models\SubCategory;
+use App\Models\Brand;
+use App\Models\Color;
+use App\Models\Size;
+use App\Models\Unit;
+use App\Models\Seller;
 use Illuminate\Http\Request;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -20,9 +27,10 @@ class ProductsController extends Controller
     /**
      * Get products data for DataTable
      */
-    public function getData()
+    public function get_data()
     {
-        $products = Product::query()->latest();
+        $products = Product::with(['category', 'sub_category', 'brand', 'color', 'size', 'unit'])
+            ->latest();
 
         return DataTables::of($products)
             ->addIndexColumn()
@@ -31,6 +39,12 @@ class ProductsController extends Controller
             })
             ->addColumn('sku', function (Product $product) {
                 return '<code>' . htmlspecialchars($product->sku) . '</code>';
+            })
+            ->addColumn('category', function (Product $product) {
+                return $product->category?->name ?? '-';
+            })
+            ->addColumn('brand', function (Product $product) {
+                return $product->brand?->name ?? '-';
             })
             ->addColumn('price', function (Product $product) {
                 return '$' . number_format($product->price, 2);
@@ -42,20 +56,20 @@ class ProductsController extends Controller
                 return $badge;
             })
             ->addColumn('status', function (Product $product) {
-                $statusColor = $product->is_active
+                $status_color = $product->is_active
                     ? 'bg-green-100 text-green-800'
                     : 'bg-red-100 text-red-800';
-                $statusText = $product->is_active ? 'Active' : 'Inactive';
-                return '<span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ' . $statusColor . '">' . $statusText . '</span>';
+                $status_text = $product->is_active ? 'Active' : 'Inactive';
+                return '<span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ' . $status_color . '">' . $status_text . '</span>';
             })
             ->addColumn('created_at', function (Product $product) {
                 return $product->created_at->format('M d, Y');
             })
             ->addColumn('action', function (Product $product) {
-                $viewBtn = '<a href="' . route('admin.products.show', $product) . '" class="text-blue-600 hover:text-blue-900 font-medium text-sm">View</a>';
-                $editBtn = '<a href="' . route('admin.products.edit', $product) . '" class="text-indigo-600 hover:text-indigo-900 font-medium text-sm ml-3">Edit</a>';
-                $deleteBtn = '<button type="button" onclick="deleteProduct(' . $product->id . ')" class="text-red-600 hover:text-red-900 font-medium text-sm ml-3">Delete</button>';
-                return $viewBtn . $editBtn . $deleteBtn;
+                $view_btn = '<a href="' . route('admin.products.show', $product) . '" class="text-blue-600 hover:text-blue-900 font-medium text-sm">View</a>';
+                $edit_btn = '<a href="' . route('admin.products.edit', $product) . '" class="text-indigo-600 hover:text-indigo-900 font-medium text-sm ml-3">Edit</a>';
+                $delete_btn = '<button type="button" onclick="deleteProduct(' . $product->id . ')" class="text-red-600 hover:text-red-900 font-medium text-sm ml-3">Delete</button>';
+                return $view_btn . $edit_btn . $delete_btn;
             })
             ->rawColumns(['name', 'sku', 'quantity', 'status', 'action'])
             ->make(true);
@@ -66,7 +80,14 @@ class ProductsController extends Controller
      */
     public function create()
     {
-        return view('admin.products.create');
+        $categories = Category::active()->get();
+        $brands = Brand::active()->get();
+        $colors = Color::active()->get();
+        $sizes = Size::active()->get();
+        $units = Unit::active()->get();
+        $sellers = Seller::active()->get();
+
+        return view('admin.products.create', compact('categories', 'brands', 'colors', 'sizes', 'units', 'sellers'));
     }
 
     /**
@@ -81,8 +102,15 @@ class ProductsController extends Controller
             'price' => ['required', 'numeric', 'min:0'],
             'cost_price' => ['required', 'numeric', 'min:0'],
             'quantity' => ['required', 'integer', 'min:0'],
-            'category_id' => ['nullable', 'integer'],
+            'category_id' => ['nullable', 'exists:categories,id'],
+            'sub_category_id' => ['nullable', 'exists:sub_categories,id'],
+            'brand_id' => ['nullable', 'exists:brands,id'],
+            'color_id' => ['nullable', 'exists:colors,id'],
+            'size_id' => ['nullable', 'exists:sizes,id'],
+            'unit_id' => ['nullable', 'exists:units,id'],
+            'seller_id' => ['nullable', 'exists:sellers,id'],
             'is_active' => ['boolean'],
+            'image_url' => ['nullable', 'url'],
         ]);
 
         try {
@@ -101,6 +129,7 @@ class ProductsController extends Controller
      */
     public function show(Product $product)
     {
+        $product->load(['category', 'sub_category', 'brand', 'color', 'size', 'unit']);
         return view('admin.products.show', compact('product'));
     }
 
@@ -109,7 +138,27 @@ class ProductsController extends Controller
      */
     public function edit(Product $product)
     {
-        return view('admin.products.edit', compact('product'));
+        $product->load(['category', 'sub_category', 'brand', 'color', 'size', 'unit', 'seller']);
+        $categories = Category::active()->get();
+        $sub_categories = $product->category_id
+            ? SubCategory::where('category_id', $product->category_id)->active()->get()
+            : [];
+        $brands = Brand::active()->get();
+        $colors = Color::active()->get();
+        $sizes = Size::active()->get();
+        $units = Unit::active()->get();
+        $sellers = Seller::active()->get();
+
+        return view('admin.products.edit', compact(
+            'product',
+            'categories',
+            'sub_categories',
+            'brands',
+            'colors',
+            'sizes',
+            'units',
+            'sellers'
+        ));
     }
 
     /**
@@ -124,13 +173,20 @@ class ProductsController extends Controller
             'price' => ['required', 'numeric', 'min:0'],
             'cost_price' => ['required', 'numeric', 'min:0'],
             'quantity' => ['required', 'integer', 'min:0'],
-            'category_id' => ['nullable', 'integer'],
+            'category_id' => ['nullable', 'exists:categories,id'],
+            'sub_category_id' => ['nullable', 'exists:sub_categories,id'],
+            'brand_id' => ['nullable', 'exists:brands,id'],
+            'color_id' => ['nullable', 'exists:colors,id'],
+            'size_id' => ['nullable', 'exists:sizes,id'],
+            'unit_id' => ['nullable', 'exists:units,id'],
+            'seller_id' => ['nullable', 'exists:sellers,id'],
             'is_active' => ['boolean'],
+            'image_url' => ['nullable', 'url'],
         ]);
 
         try {
             $product->update($validated);
-            return redirect()->route('admin.products.index')
+            return redirect()->route('admin.products.show', $product)
                 ->with('success', 'Product updated successfully');
         } catch (\Exception $e) {
             return back()
@@ -157,7 +213,7 @@ class ProductsController extends Controller
     /**
      * Toggle product active status via AJAX
      */
-    public function toggleActive(Request $request, Product $product)
+    public function toggle_active(Request $request, Product $product)
     {
         try {
             $product->update(['is_active' => !$product->is_active]);
@@ -172,5 +228,23 @@ class ProductsController extends Controller
                 'message' => 'Failed to update product status: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Get subcategories for a category
+     */
+    public function get_sub_categories(Request $request)
+    {
+        $category_id = $request->get('category_id');
+
+        if (!$category_id) {
+            return response()->json([]);
+        }
+
+        $sub_categories = SubCategory::where('category_id', $category_id)
+            ->active()
+            ->get(['id', 'name']);
+
+        return response()->json($sub_categories);
     }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -21,7 +22,7 @@ class UsersController extends Controller
     /**
      * Get users data for DataTable.
      */
-    public function getData()
+    public function get_data()
     {
         $users = User::query()->latest();
 
@@ -159,7 +160,7 @@ class UsersController extends Controller
     public function destroy(User $user)
     {
         // Prevent deleting the authenticated user
-        if ($user->id === auth()->id()) {
+        if ($user->id === Auth::id()) {
             return redirect()->route('admin.users.index')
                 ->with('error', 'You cannot delete your own account');
         }

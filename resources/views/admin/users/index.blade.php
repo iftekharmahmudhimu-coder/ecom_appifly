@@ -51,7 +51,7 @@
             processing: true,
             serverSide: true,
             responsive: true,
-            ajax: '{!! route('admin.users.getData') !!}',
+            ajax: '{!! route('admin.users.get_data') !!}',
             columns: [
                 { data: 'name', name: 'name' },
                 { data: 'email', name: 'email' },

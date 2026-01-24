@@ -36,7 +36,7 @@ class PermissionsController extends Controller
     /**
      * Get permissions data for DataTable
      */
-    public function getData()
+    public function get_data()
     {
         // if (!auth()->user()->hasRole('admin')) {
         //     abort(403, 'Unauthorized');
@@ -82,7 +82,7 @@ class PermissionsController extends Controller
     /**
      * Show permission assignment form for a specific role
      */
-    public function editRolePermissions(Role $role)
+    public function edit_role_permissions(Role $role)
     {
         // if (!auth()->user()->hasRole('admin')) {
         //     abort(403, 'Unauthorized');
@@ -97,7 +97,7 @@ class PermissionsController extends Controller
     /**
      * Update role permissions
      */
-    public function updateRolePermissions(Request $request, Role $role)
+    public function update_role_permissions(Request $request, Role $role)
     {
         // if (!auth()->user()->hasRole('admin')) {
         //     abort(403, 'Unauthorized');
@@ -160,7 +160,7 @@ class PermissionsController extends Controller
     /**
      * Get permissions grouped by resource (API endpoint)
      */
-    public function getGrouped()
+    public function get_grouped()
     {
         // if (!auth()->user()->hasRole('admin')) {
         //     abort(403, 'Unauthorized');

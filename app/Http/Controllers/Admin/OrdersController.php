@@ -21,7 +21,7 @@ class OrdersController extends Controller
     /**
      * Get orders data for DataTable.
      */
-    public function getData()
+    public function get_data()
     {
         $orders = Order::with('user')->latest();
 
@@ -161,7 +161,7 @@ class OrdersController extends Controller
     /**
      * Update order status via AJAX
      */
-    public function updateStatus(Request $request, Order $order)
+    public function update_status(Request $request, Order $order)
     {
         $validated = $request->validate([
             'status' => ['required', 'in:pending,processing,shipped,delivered,cancelled'],

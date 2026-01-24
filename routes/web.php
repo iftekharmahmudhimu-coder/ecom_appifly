@@ -4,6 +4,14 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\UsersController;
 use App\Http\Controllers\Admin\OrdersController;
 use App\Http\Controllers\Admin\ProductsController;
+use App\Http\Controllers\Admin\BrandsController;
+use App\Http\Controllers\Admin\ColorsController;
+use App\Http\Controllers\Admin\SizesController;
+use App\Http\Controllers\Admin\UnitsController;
+use App\Http\Controllers\Admin\CategoriesController;
+use App\Http\Controllers\Admin\SubCategoriesController;
+use App\Http\Controllers\Admin\SellersController;
+use App\Http\Controllers\Admin\CmsSettingsController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\PermissionsController;
 use App\Http\Controllers\MenuController;
@@ -13,11 +21,11 @@ use Illuminate\Support\Facades\Route;
 // Redirect home to dashboard
 Route::redirect('/', 'dashboard');
 
-// Protected Routes with Auth and Password Verification  ', 'password_change_verify'
+// Protected Routes with Auth and Password Verification
 Route::middleware(['auth'])->group(function () {
     // Dashboard
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('dashboard/get-data', [DashboardController::class, 'get_data'])->name('dashboard.get-data');
+    Route::get('dashboard/get-data', [DashboardController::class, 'get_data'])->name('dashboard.get_data');
 
     // Profile
     Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -29,41 +37,79 @@ Route::middleware(['auth'])->group(function () {
         // Users Management
         Route::resource('users', UsersController::class);
         Route::get('users/search', [UsersController::class, 'search'])->name('users.search');
-        Route::get('users-data', [UsersController::class, 'getData'])->name('users.getData');
+        Route::get('users-data', [UsersController::class, 'get_data'])->name('users.get_data');
 
         // Orders Management
         Route::resource('orders', OrdersController::class);
-        Route::get('orders-data', [OrdersController::class, 'getData'])->name('orders.getData');
-        Route::patch('orders/{order}/status', [OrdersController::class, 'updateStatus'])->name('orders.updateStatus');
+        Route::get('orders-data', [OrdersController::class, 'get_data'])->name('orders.get_data');
+        Route::patch('orders/{order}/status', [OrdersController::class, 'update_status'])->name('orders.update_status');
 
         // Products Management
         Route::resource('products', ProductsController::class);
-        Route::get('products-data', [ProductsController::class, 'getData'])->name('products.getData');
+        Route::get('products-data', [ProductsController::class, 'get_data'])->name('products.get_data');
+        Route::get('products/sub-categories', [ProductsController::class, 'get_sub_categories'])->name('products.get_sub_categories');
+
+        // Brands Management
+        Route::resource('brands', BrandsController::class);
+        Route::get('brands-data', [BrandsController::class, 'get_data'])->name('brands.get_data');
+
+        // Colors Management
+        Route::resource('colors', ColorsController::class);
+        Route::get('colors-data', [ColorsController::class, 'get_data'])->name('colors.get_data');
+
+        // Sizes Management
+        Route::resource('sizes', SizesController::class);
+        Route::get('sizes-data', [SizesController::class, 'get_data'])->name('sizes.get_data');
+
+        // Units Management
+        Route::resource('units', UnitsController::class);
+        Route::get('units-data', [UnitsController::class, 'get_data'])->name('units.get_data');
+
+        // Categories Management
+        Route::resource('categories', CategoriesController::class);
+        Route::get('categories-data', [CategoriesController::class, 'get_data'])->name('categories.get_data');
+
+        // Sub Categories Management
+        Route::resource('sub_categories', SubCategoriesController::class);
+        Route::get('sub-categories-data', [SubCategoriesController::class, 'get_data'])->name('sub_categories.get_data');
+
+        // Sellers Management
+        Route::resource('sellers', SellersController::class);
+        Route::get('sellers-data', [SellersController::class, 'get_data'])->name('sellers.get_data');
+
+        // CMS Settings Management
+        Route::prefix('cms_settings')->name('cms_settings.')->group(function () {
+            Route::get('/', [CmsSettingsController::class, 'index'])->name('index');
+            Route::get('{group}/edit', [CmsSettingsController::class, 'edit'])->name('edit');
+            Route::put('{group}', [CmsSettingsController::class, 'update'])->name('update');
+            Route::get('setting/{key}', [CmsSettingsController::class, 'get_setting'])->name('get_setting');
+            Route::get('group/{group}', [CmsSettingsController::class, 'get_group_settings'])->name('get_group');
+        });
 
         // Settings
         Route::get('settings', [SettingsController::class, 'index'])->name('settings');
         Route::post('settings', [SettingsController::class, 'update'])->name('settings.update');
-        Route::post('settings/clear-cache', [SettingsController::class, 'clearCache'])->name('settings.clearCache');
-        Route::get('settings/health', [SettingsController::class, 'getHealthStatus'])->name('settings.health');
+        Route::post('settings/clear-cache', [SettingsController::class, 'clear_cache'])->name('settings.clear_cache');
+        Route::get('settings/health', [SettingsController::class, 'get_health_status'])->name('settings.get_health_status');
 
         // Permissions Management
         Route::prefix('permissions')->name('permissions.')->group(function () {
             Route::get('/', [PermissionsController::class, 'index'])->name('index');
-            Route::get('data', [PermissionsController::class, 'getData'])->name('getData');
+            Route::get('data', [PermissionsController::class, 'get_data'])->name('get_data');
             Route::get('roles', [PermissionsController::class, 'roles'])->name('roles');
-            Route::get('roles/{role}/edit', [PermissionsController::class, 'editRolePermissions'])->name('edit-role');
-            Route::put('roles/{role}', [PermissionsController::class, 'updateRolePermissions'])->name('update-role');
+            Route::get('roles/{role}/edit', [PermissionsController::class, 'edit_role_permissions'])->name('edit_role');
+            Route::put('roles/{role}', [PermissionsController::class, 'update_role_permissions'])->name('update_role');
             Route::get('scan', [PermissionsController::class, 'scan'])->name('scan');
             Route::match(['get', 'post'], 'refresh', [PermissionsController::class, 'refresh'])->name('refresh');
-            Route::get('grouped', [PermissionsController::class, 'getGrouped'])->name('grouped');
+            Route::get('grouped', [PermissionsController::class, 'get_grouped'])->name('get_grouped');
         });
 
         // Menu Management
         Route::resource('menus', MenuController::class);
-        Route::get('menus-data', [MenuController::class, 'getData'])->name('menus.getData');
-        Route::get('menus/accessible/get', [MenuController::class, 'getAccessibleMenus'])->name('menus.accessible');
-        Route::post('menus/{menu}/attach-permissions', [MenuController::class, 'attachPermissions'])->name('menus.attachPermissions');
-        Route::delete('menus/{menu}/permissions/{permission}', [MenuController::class, 'detachPermission'])->name('menus.detachPermission');
+        Route::get('menus-data', [MenuController::class, 'get_data'])->name('menus.get_data');
+        Route::get('menus/accessible/get', [MenuController::class, 'get_accessible_menus'])->name('menus.accessible');
+        Route::post('menus/{menu}/attach-permissions', [MenuController::class, 'attach_permissions'])->name('menus.attach_permissions');
+        Route::delete('menus/{menu}/permissions/{permission}', [MenuController::class, 'detach_permission'])->name('menus.detach_permission');
     });
 });
 

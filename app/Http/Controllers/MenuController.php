@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Menu;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Permission\Models\Permission;
+use Yajra\DataTables\Facades\DataTables;
 
 class MenuController extends Controller
 {
@@ -19,6 +21,39 @@ class MenuController extends Controller
         $menus = Menu::with(['parent', 'permissions'])->get();
 
         return view('admin.menus.index', compact('menus'));
+    }
+
+    /**
+     * Get menus data for DataTable
+     */
+    public function get_data()
+    {
+        $menus = Menu::with(['parent', 'permissions'])->latest();
+
+        return DataTables::of($menus)
+            ->addIndexColumn()
+            ->addColumn('name', function (Menu $menu) {
+                return $menu->name;
+            })
+            ->addColumn('icon', function (Menu $menu) {
+                return $menu->icon ?? '-';
+            })
+            ->addColumn('permissions', function (Menu $menu) {
+                return $menu->permissions->count();
+            })
+            ->addColumn('status', function (Menu $menu) {
+                $status_color = $menu->is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+                $status_text = $menu->is_active ? 'Active' : 'Inactive';
+                return '<span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ' . $status_color . '">' . $status_text . '</span>';
+            })
+            ->addColumn('action', function (Menu $menu) {
+                $view_btn = '<a href="' . route('admin.menus.show', $menu) . '" class="text-blue-600 hover:text-blue-900 font-medium text-sm">View</a>';
+                $edit_btn = '<a href="' . route('admin.menus.edit', $menu) . '" class="text-indigo-600 hover:text-indigo-900 font-medium text-sm ml-3">Edit</a>';
+                $delete_btn = '<button type="button" onclick="deleteMenu(' . $menu->id . ')" class="text-red-600 hover:text-red-900 font-medium text-sm ml-3">Delete</button>';
+                return $view_btn . $edit_btn . $delete_btn;
+            })
+            ->rawColumns(['status', 'action'])
+            ->make(true);
     }
 
     /**
@@ -137,9 +172,9 @@ class MenuController extends Controller
     /**
      * Get accessible menus for the current user.
      */
-    public function getAccessibleMenus()
+    public function get_accessible_menus()
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         if ($user->is_superadmin) {
             $menus = Menu::with('children')->whereNull('parent_id')->where('is_active', true)->get();
@@ -159,7 +194,7 @@ class MenuController extends Controller
     /**
      * Attach permissions to a menu.
      */
-    public function attachPermissions(Request $request, Menu $menu)
+    public function attach_permissions(Request $request, Menu $menu)
     {
         Gate::authorize('update', $menu);
 
@@ -176,7 +211,7 @@ class MenuController extends Controller
     /**
      * Detach permission from a menu.
      */
-    public function detachPermission(Menu $menu, Permission $permission)
+    public function detach_permission(Menu $menu, Permission $permission)
     {
         Gate::authorize('update', $menu);
 

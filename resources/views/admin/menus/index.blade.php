@@ -62,7 +62,7 @@
                 $('#menusTable').DataTable({
                     serverSide: true,
                     processing: true,
-                    ajax: "{{ route('admin.menus.getData') }}",
+                    ajax: "{{ route('admin.menus.get_data') }}",
                     columns: [
                         {data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false},
                         {data: 'name', name: 'name'},
