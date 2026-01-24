@@ -1,92 +1,66 @@
-<x-admin 
-    :title="$title"
-    :breadcrumb="$breadcrumb"
->
-    <div class="row">
-        <div class="col-md-8">
-            <div class="mb-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h1 class="h3 mb-0">{{ $brand->name }}</h1>
-                    <div class="gap-2 d-flex">
-                        <a href="{{ route('admin.brands.edit', $brand) }}" class="btn btn-warning btn-sm">
-                            <i class="fas fa-edit me-2"></i>Edit
-                        </a>
-                        <a href="{{ route('admin.brands.index') }}" class="btn btn-secondary btn-sm">
-                            <i class="fas fa-arrow-left me-2"></i>Back
-                        </a>
-                    </div>
-                </div>
-            </div>
+<x-admin-layout>
+    <x-breadcrumb :items="array_merge(
+        [['label' => 'Dashboard', 'url' => route('dashboard')]],
+        collect($breadcrumb ?? [])->map(fn($item) => ['label' => $item['title'] ?? $item, 'url' => $item['url'] ?? null])->toArray()
+    )" />
 
-            <div class="card shadow-sm">
-                <div class="card-body">
-                    <div class="row mb-3">
-                        <div class="col-md-6">
-                            <h5 class="text-muted mb-3">Brand Information</h5>
-                            <table class="table table-sm">
-                                <tr>
-                                    <th style="width: 30%;">Name:</th>
-                                    <td>{{ $brand->name }}</td>
-                                </tr>
-                                <tr>
-                                    <th>Slug:</th>
-                                    <td>{{ $brand->slug }}</td>
-                                </tr>
-                                <tr>
-                                    <th>Status:</th>
-                                    <td>
-                                        <span class="badge {{ $brand->is_active ? 'bg-success' : 'bg-danger' }}">
-                                            {{ $brand->is_active ? 'Active' : 'Inactive' }}
-                                        </span>
-                                    </td>
-                                </tr>
-                            </table>
-                        </div>
-                        <div class="col-md-6">
-                            <h5 class="text-muted mb-3">Meta Information</h5>
-                            <table class="table table-sm">
-                                <tr>
-                                    <th style="width: 30%;">Created:</th>
-                                    <td>{{ $brand->created_at->format('M d, Y H:i') }}</td>
-                                </tr>
-                                <tr>
-                                    <th>Updated:</th>
-                                    <td>{{ $brand->updated_at->format('M d, Y H:i') }}</td>
-                                </tr>
-                            </table>
-                        </div>
-                    </div>
-
-                    @if($brand->description)
-                        <div class="mb-3">
-                            <h5 class="text-muted mb-2">Description</h5>
-                            <p>{{ $brand->description }}</p>
-                        </div>
-                    @endif
-                </div>
-            </div>
+    <div class="mb-4 flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-semibold">{{ $brand->name }}</h1>
+            <p class="text-sm text-gray-500">Brand details and metadata</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="{{ route('admin.brands.edit', $brand) }}" class="inline-flex items-center px-3 py-2 bg-yellow-500 text-white rounded">
+                <i class="fas fa-edit mr-2"></i>Edit
+            </a>
+            <a href="{{ route('admin.brands.index') }}" class="inline-flex items-center px-3 py-2 bg-gray-200 text-gray-800 rounded">
+                <i class="fas fa-arrow-left mr-2"></i>Back
+            </a>
         </div>
     </div>
-</x-admin>
 
-                        </tr>
-                        <tr>
-                            <th>Updated:</th>
-                            <td>{{ $brand->updated_at->format('M d, Y H:i') }}</td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Brand Information</h3>
+            <table class="w-full text-sm">
+                <tr>
+                    <th class="text-left text-gray-600 w-1/3">Name</th>
+                    <td>{{ $brand->name }}</td>
+                </tr>
+                <tr>
+                    <th class="text-left text-gray-600">Slug</th>
+                    <td>{{ $brand->slug }}</td>
+                </tr>
+                <tr>
+                    <th class="text-left text-gray-600">Status</th>
+                    <td>
+                        <span class="px-2 py-1 rounded {{ $brand->is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
+                            {{ $brand->is_active ? 'Active' : 'Inactive' }}
+                        </span>
+                    </td>
+                </tr>
+            </table>
+        </div>
 
-            @if($brand->description)
-                <div class="row">
-                    <div class="col-md-12">
-                        <h5>Description</h5>
-                        <p>{{ $brand->description }}</p>
-                    </div>
-                </div>
-            @endif
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Meta Information</h3>
+            <table class="w-full text-sm">
+                <tr>
+                    <th class="text-left text-gray-600 w-1/3">Created</th>
+                    <td>{{ $brand->created_at->format('M d, Y H:i') }}</td>
+                </tr>
+                <tr>
+                    <th class="text-left text-gray-600">Updated</th>
+                    <td>{{ $brand->updated_at->format('M d, Y H:i') }}</td>
+                </tr>
+            </table>
         </div>
     </div>
-</div>
-@endsection
+
+    @if($brand->description)
+        <div class="mt-6 bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-2">Description</h3>
+            <p class="text-sm text-gray-700">{{ $brand->description }}</p>
+        </div>
+    @endif
+</x-admin-layout>

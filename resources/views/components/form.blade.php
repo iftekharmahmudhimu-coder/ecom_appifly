@@ -1,6 +1,27 @@
-<x-admin :title="$title ?? 'Form'" :breadcrumb="$breadcrumb ?? []">
+@props([
+    'width' => 8,
+    'title' => 'Form',
+    'breadcrumb' => [],
+    'form_class' => '',
+    'enable_validation' => true,
+    'enable_auto_save' => false,
+    'submit_color' => 'primary',
+    'submit_icon' => 'save',
+    'submit_text' => 'Submit',
+    'show_cancel' => true,
+    'cancel_url' => null,
+    'cancel_text' => 'Cancel'
+])
+
+@php
+    $width = (int) ($width ?? 8);
+    $offset = (int) floor((12 - $width) / 2);
+    $cancel_url = $cancel_url ?? route('dashboard');
+@endphp
+
+<x-admin-layout :breadcrumb="$breadcrumb ?? []">
     <div class="row">
-        <div class="col-md-{{ $width ?? 8 }} {{ $width ? 'offset-md-' . (12 - ($width ?? 8)) / 2 : 'offset-md-2' }}">
+        <div class="col-md-{{ $width }} {{ $width ? 'offset-md-' . $offset : 'offset-md-2' }}">
             <!-- Header -->
             <div class="mb-4">
                 <h1 class="h3 mb-3">{{ $form_title ?? 'Form' }}</h1>
@@ -65,4 +86,5 @@
     });
     </script>
     @endpush
-</x-admin>
+    </div>
+</x-admin-layout>

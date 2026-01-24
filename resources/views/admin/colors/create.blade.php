@@ -34,17 +34,15 @@
         help-text="Enable this color to make it available"
     />
 </x-form>
-
-        </div>
-    </div>
-</div>
-
+@push('scripts')
 <script>
-$('#hex_code').on('change', function() {
-    $('#hex_code_text').val(this.value);
-});
-$('#hex_code_text').on('change', function() {
-    $('#hex_code').val(this.value);
+document.addEventListener('DOMContentLoaded', function () {
+    const hex = document.getElementById('hex_code');
+    const hexText = document.getElementById('hex_code_text');
+    if (hex && hexText) {
+        hex.addEventListener('change', function() { hexText.value = this.value; });
+        hexText.addEventListener('change', function() { hex.value = this.value; });
+    }
 });
 </script>
-@endsection
+@endpush
