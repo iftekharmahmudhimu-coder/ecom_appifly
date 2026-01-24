@@ -1,8 +1,11 @@
 @props([
+    'action' => '#',
+    'method' => 'POST',
     'width' => 8,
     'title' => 'Form',
     'breadcrumb' => [],
     'form_class' => '',
+    'form_title' => 'Form',
     'enable_validation' => true,
     'enable_auto_save' => false,
     'submit_color' => 'primary',
