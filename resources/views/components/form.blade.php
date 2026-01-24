@@ -20,9 +20,26 @@
     $width = (int) ($width ?? 8);
     $offset = (int) floor((12 - $width) / 2);
     $cancel_url = $cancel_url ?? route('dashboard');
+    
+    // Transform breadcrumb format from title/url to label/url
+    $breadcrumb_items = [];
+    if (is_array($breadcrumb) && count($breadcrumb) > 0) {
+        $breadcrumb_items[] = ['label' => 'Dashboard', 'url' => route('dashboard')];
+        foreach ($breadcrumb as $item) {
+            if (is_array($item)) {
+                $breadcrumb_items[] = [
+                    'label' => $item['title'] ?? $item['label'] ?? 'Item',
+                    'url' => $item['url'] ?? null
+                ];
+            }
+        }
+    } else {
+        $breadcrumb_items = [['label' => 'Dashboard', 'url' => route('dashboard')]];
+    }
 @endphp
 
-<x-admin-layout :breadcrumb="$breadcrumb ?? []">
+<x-admin-layout>
+    <x-breadcrumb :items="$breadcrumb_items" />
     <div class="row">
         <div class="col-md-{{ $width }} {{ $width ? 'offset-md-' . $offset : 'offset-md-2' }}">
             <!-- Header -->
