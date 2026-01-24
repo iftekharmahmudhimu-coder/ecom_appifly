@@ -40,41 +40,38 @@
 
 <x-admin-layout>
     <x-breadcrumb :items="$breadcrumb_items" />
-    <div class="row">
-        <div class="col-md-{{ $width }} {{ $width ? 'offset-md-' . $offset : 'offset-md-2' }}">
-            <!-- Header -->
-            <div class="mb-4">
-                <h1 class="h3 mb-3">{{ $form_title ?? 'Form' }}</h1>
-            </div>
+    
+    <div class="max-w-2xl">
+        <!-- Header -->
+        <div class="mb-6">
+            <h1 class="text-3xl font-bold text-gray-900">{{ $form_title ?? 'Form' }}</h1>
+        </div>
 
-            <!-- Form Card -->
-            <div class="card shadow-sm">
-                <div class="card-body">
-                    <form action="{{ $action }}" method="{{ $method ?? 'POST' }}" @class(['needs-validation', $form_class ?? ''])>
-                        @csrf
-                        @if($method === 'PUT' || $method === 'PATCH')
-                            @method($method)
-                        @endif
+        <!-- Form Card -->
+        <div class="bg-white rounded-lg shadow p-6">
+            <form action="{{ $action }}" method="{{ $method ?? 'POST' }}" class="space-y-6 {{ $form_class ?? '' }}">
+                @csrf
+                @if($method === 'PUT' || $method === 'PATCH')
+                    @method($method)
+                @endif
 
-                        <!-- Form Fields Slot -->
-                        <div class="form-fields">
-                            {{ $slot }}
-                        </div>
-
-                        <!-- Form Actions -->
-                        <div class="d-flex gap-2 mt-4">
-                            <button type="submit" class="btn btn-{{ $submit_color ?? 'primary' }}">
-                                <i class="fas fa-{{ $submit_icon ?? 'save' }} me-2"></i>{{ $submit_text ?? 'Submit' }}
-                            </button>
-                            @if($show_cancel ?? true)
-                                <a href="{{ $cancel_url ?? route('dashboard') }}" class="btn btn-secondary">
-                                    <i class="fas fa-times me-2"></i>{{ $cancel_text ?? 'Cancel' }}
-                                </a>
-                            @endif
-                        </div>
-                    </form>
+                <!-- Form Fields Slot -->
+                <div class="space-y-6">
+                    {{ $slot }}
                 </div>
-            </div>
+
+                <!-- Form Actions -->
+                <div class="flex gap-2 pt-6 border-t border-gray-200">
+                    <button type="submit" class="inline-flex items-center px-4 py-2 bg-{{ $submit_color }}-600 text-white rounded-lg font-medium hover:bg-{{ $submit_color }}-700 transition">
+                        <i class="fas fa-{{ $submit_icon ?? 'save' }} mr-2"></i>{{ $submit_text ?? 'Submit' }}
+                    </button>
+                    @if($show_cancel ?? true)
+                        <a href="{{ $cancel_url ?? route('dashboard') }}" class="inline-flex items-center px-4 py-2 bg-gray-200 text-gray-800 rounded-lg font-medium hover:bg-gray-300 transition">
+                            <i class="fas fa-times mr-2"></i>{{ $cancel_text ?? 'Cancel' }}
+                        </a>
+                    @endif
+                </div>
+            </form>
         </div>
     </div>
 

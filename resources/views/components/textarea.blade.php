@@ -1,8 +1,8 @@
-<div class="mb-3">
+<div class="space-y-2">
     <x-label :name="$name" :label="$label ?? ''" :required="$required ?? false" :help="$help ?? false" />
     
     <textarea 
-        class="form-control @error($name) is-invalid @enderror"
+        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition @error($name) border-red-500 @enderror"
         id="{{ $id ?? $name }}"
         name="{{ $name }}"
         rows="{{ $rows ?? 4 }}"
@@ -14,17 +14,17 @@
     >{{ old($name, $value ?? '') }}</textarea>
     
     @error($name)
-        <div class="invalid-feedback d-block">
-            <i class="fas fa-exclamation-circle me-1"></i>{{ $message }}
+        <div class="text-red-600 text-sm flex items-center gap-1">
+            <i class="fas fa-exclamation-circle"></i>{{ $message }}
         </div>
     @enderror
     
     @if($help_text ?? false)
-        <small class="form-text text-muted d-block mt-1">{{ $help_text }}</small>
+        <small class="text-gray-500 text-sm block">{{ $help_text }}</small>
     @endif
     
     @if($show_counter ?? false)
-        <small class="form-text text-muted d-block mt-1">
+        <small class="text-gray-500 text-sm block">
             <span class="char-count">0</span>/{{ $max_length ?? 'unlimited' }}
         </small>
     @endif
