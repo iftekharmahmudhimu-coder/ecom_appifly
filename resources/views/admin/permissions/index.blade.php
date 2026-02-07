@@ -97,7 +97,7 @@
             $('#permissionsTable').DataTable({
                 serverSide: true,
                 processing: true,
-                ajax: "{{ route('admin.permissions.getData') }}",
+                ajax: "{{ route('admin.permissions.index') }}",
                 columns: [
                     {data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false},
                     {data: 'name', name: 'name'},

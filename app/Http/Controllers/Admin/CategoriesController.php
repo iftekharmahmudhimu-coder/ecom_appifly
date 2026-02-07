@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use Illuminate\Http\Request;
+use Yajra\DataTables\Facades\DataTables;
 
 class CategoriesController extends Controller
 {
@@ -21,6 +22,26 @@ class CategoriesController extends Controller
             ['data' => 'action', 'name' => 'action', 'orderable' => false, 'searchable' => false, 'th' => 'Actions']
         ];
 
+        if (request()->ajax()) {
+            $query = Category::query()->select('categories.*');
+
+            return DataTables::of($query)
+                ->addIndexColumn()
+                ->addColumn('is_active', function ($category) {
+                    return $category->is_active ? '<span class="text-green-600">Active</span>' : '<span class="text-red-600">Inactive</span>';
+                })
+                ->addColumn('created_at', function ($category) {
+                    return $category->created_at?->format('M d, Y');
+                })
+                ->addColumn('action', function ($category) {
+                    $show = route('admin.categories.show', $category->id);
+                    $edit = route('admin.categories.edit', $category->id);
+                    return '<a href="' . $show . '" class="text-indigo-600">View</a> | <a href="' . $edit . '" class="text-blue-600">Edit</a>';
+                })
+                ->rawColumns(['is_active', 'action'])
+                ->make(true);
+        }
+
         return view('admin.categories.index', [
             'title' => 'Categories',
             'page_title' => 'Categories Management',
@@ -29,8 +50,9 @@ class CategoriesController extends Controller
                 ['title' => 'Categories']
             ],
             'columns' => $columns,
-            'url' => route('admin.categories.get_data'),
+            'url' => route('admin.categories.index'),
             'table_id' => 'categories_table',
+            'server_side' => true,
             'action_button' => '<a href="' . route('admin.categories.create') . '" class="btn btn-sm btn-primary"><i class="fas fa-plus me-2"></i>Add Category</a>'
         ]);
     }

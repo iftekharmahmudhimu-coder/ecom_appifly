@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Brand;
+use Illuminate\Support\Str;
 use Illuminate\Database\Seeder;
 
 class BrandSeeder extends Seeder
@@ -24,7 +25,11 @@ class BrandSeeder extends Seeder
         ];
 
         foreach ($brands as $brand) {
-            Brand::create($brand);
+            $slug = Str::slug($brand['name']);
+            Brand::firstOrCreate(
+                ['name' => $brand['name']],
+                ['description' => $brand['description'] ?? null, 'slug' => $slug]
+            );
         }
     }
 }

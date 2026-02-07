@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Category;
 use App\Models\SubCategory;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class SubCategorySeeder extends Seeder
 {
@@ -58,11 +59,10 @@ class SubCategorySeeder extends Seeder
 
             if ($category) {
                 foreach ($category_group['subcategories'] as $sub) {
-                    SubCategory::create([
-                        'category_id' => $category->id,
-                        'name' => $sub['name'],
-                        'description' => $sub['description'],
-                    ]);
+                    SubCategory::firstOrCreate(
+                        ['category_id' => $category->id, 'name' => $sub['name']],
+                        ['description' => $sub['description'], 'slug' => Str::slug($sub['name'])]
+                    );
                 }
             }
         }

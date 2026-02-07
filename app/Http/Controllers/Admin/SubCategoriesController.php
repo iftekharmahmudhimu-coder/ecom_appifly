@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SubCategory;
 use App\Models\Category;
 use Illuminate\Http\Request;
+use Yajra\DataTables\Facades\DataTables;
 
 class SubCategoriesController extends Controller
 {
@@ -15,7 +16,38 @@ class SubCategoriesController extends Controller
     public function index()
     {
         $categories = Category::active()->get();
-        return view('admin.sub_categories.index', compact('categories'));
+
+        if (request()->ajax()) {
+            $query = SubCategory::with('category')->select('sub_categories.*');
+
+            return DataTables::of($query)
+                ->addIndexColumn()
+                ->addColumn('category', function ($sub) {
+                    return $sub->category?->name ?? '—';
+                })
+                ->addColumn('is_active', function ($sub) {
+                    return $sub->is_active ? '<span class="text-green-600">Active</span>' : '<span class="text-red-600">Inactive</span>';
+                })
+                ->addColumn('created_at', function ($sub) {
+                    return $sub->created_at?->format('M d, Y');
+                })
+                ->addColumn('action', function ($sub) {
+                    $show = route('admin.sub_categories.show', $sub->id);
+                    $edit = route('admin.sub_categories.edit', $sub->id);
+                    return '<a href="' . $show . '" class="text-indigo-600">View</a> | <a href="' . $edit . '" class="text-blue-600">Edit</a>';
+                })
+                ->rawColumns(['is_active', 'action'])
+                ->make(true);
+        }
+
+        return view('admin.sub_categories.index', [
+            'title' => 'Sub Categories',
+            'url' => route('admin.sub_categories.index'),
+            'table_id' => 'sub_categories_table',
+            'server_side' => true,
+            'action_button' => '<a href("' . route('admin.sub_categories.create') . '" class="btn btn-sm btn-primary"><i class="fas fa-plus me-2"></i>Add Sub Category</a>',
+            'categories' => $categories,
+        ]);
     }
 
     /**

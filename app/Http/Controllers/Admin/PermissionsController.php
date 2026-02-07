@@ -30,6 +30,11 @@ class PermissionsController extends Controller
 
         $groupedPermissions = $this->permissionService->getPermissionsGrouped();
 
+        // If AJAX, return DataTables JSON
+        if (request()->ajax()) {
+            return $this->get_data();
+        }
+
         return view('admin.permissions.index', compact('groupedPermissions'));
     }
 

@@ -15,7 +15,23 @@ class SellersController extends Controller
      */
     public function index()
     {
-        return view('admin.sellers.index');
+        if (request()->ajax()) {
+            return $this->get_data(request());
+        }
+
+        $columns = [
+            ['data' => 'user_name', 'name' => 'user_name', 'th' => 'User'],
+            ['data' => 'shop_name', 'name' => 'shop_name', 'th' => 'Shop Name'],
+            ['data' => 'status', 'name' => 'status', 'th' => 'Status'],
+            ['data' => 'action', 'name' => 'action', 'orderable' => false, 'searchable' => false, 'th' => 'Action'],
+        ];
+
+        return view('admin.sellers.index', [
+            'columns' => $columns,
+            'url' => route('admin.sellers.index'),
+            'table_id' => 'sellers_table',
+            'server_side' => true,
+        ]);
     }
 
     /**

@@ -21,7 +21,28 @@ class ProductsController extends Controller
      */
     public function index()
     {
-        return view('admin.products.index');
+        if (request()->ajax()) {
+            return $this->get_data();
+        }
+
+        // provide columns and url for blade component
+        $columns = [
+            ['data' => 'DT_RowIndex', 'name' => 'DT_RowIndex', 'orderable' => false, 'searchable' => false],
+            ['data' => 'name', 'name' => 'name'],
+            ['data' => 'sku', 'name' => 'sku'],
+            ['data' => 'price', 'name' => 'price'],
+            ['data' => 'quantity', 'name' => 'quantity'],
+            ['data' => 'status', 'name' => 'status'],
+            ['data' => 'created_at', 'name' => 'created_at'],
+            ['data' => 'action', 'name' => 'action', 'orderable' => false, 'searchable' => false],
+        ];
+
+        return view('admin.products.index', [
+            'columns' => $columns,
+            'url' => route('admin.products.index'),
+            'table_id' => 'productsTable',
+            'server_side' => true,
+        ]);
     }
 
     /**

@@ -18,9 +18,26 @@ class MenuController extends Controller
     {
         // Gate::authorize('viewAny', Menu::class);
 
-        $menus = Menu::with(['parent', 'permissions'])->get();
+        // If AJAX, return DataTables JSON
+        if (request()->ajax()) {
+            return $this->get_data();
+        }
 
-        return view('admin.menus.index', compact('menus'));
+        $columns = [
+            ['data' => 'DT_RowIndex', 'name' => 'DT_RowIndex', 'orderable' => false, 'searchable' => false],
+            ['data' => 'name', 'name' => 'name'],
+            ['data' => 'icon', 'name' => 'icon'],
+            ['data' => 'permissions', 'name' => 'permissions', 'orderable' => false, 'searchable' => false],
+            ['data' => 'status', 'name' => 'status', 'orderable' => false, 'searchable' => false],
+            ['data' => 'action', 'name' => 'action', 'orderable' => false, 'searchable' => false],
+        ];
+
+        return view('admin.menus.index', [
+            'columns' => $columns,
+            'url' => route('admin.menus.index'),
+            'table_id' => 'menusTable',
+            'server_side' => true,
+        ]);
     }
 
     /**

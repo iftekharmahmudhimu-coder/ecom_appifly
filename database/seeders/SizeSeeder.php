@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Size;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class SizeSeeder extends Seeder
 {
@@ -23,7 +24,11 @@ class SizeSeeder extends Seeder
         ];
 
         foreach ($sizes as $size) {
-            Size::create($size);
+            $slug = Str::slug($size['name']);
+            Size::firstOrCreate(
+                ['name' => $size['name']],
+                ['code' => $size['code'] ?? null, 'slug' => $slug]
+            );
         }
     }
 }

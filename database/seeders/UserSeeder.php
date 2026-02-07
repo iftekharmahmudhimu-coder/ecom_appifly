@@ -18,7 +18,7 @@ class UserSeeder extends Seeder
                 'userid' => 'admin',
                 'password' => Hash::make('password'),
                 'is_active' => true,
-                'is_superadmin' => true,  // Super admin - can access all menus
+                'is_superuser' => true,  // Super admin - can access all menus
                 'can_access_admin_panel' => true,
             ]
         );
@@ -32,7 +32,7 @@ class UserSeeder extends Seeder
                 'userid' => 'manager',
                 'password' => Hash::make('password'),
                 'is_active' => true,
-                'is_superadmin' => false,
+                'is_superuser' => false,
                 'can_access_admin_panel' => true,
             ]
         );
@@ -46,7 +46,7 @@ class UserSeeder extends Seeder
                 'userid' => 'user',
                 'password' => Hash::make('password'),
                 'is_active' => true,
-                'is_superadmin' => false,
+                'is_superuser' => false,
             ]
         );
         $user->assignRole('user');
@@ -60,7 +60,7 @@ class UserSeeder extends Seeder
                     'userid' => "user_{$i}",
                     'password' => Hash::make('password'),
                     'is_active' => true,
-                    'is_superadmin' => false,
+                    'is_superuser' => false,
                 ]
             );
         }

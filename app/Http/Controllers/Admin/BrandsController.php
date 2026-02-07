@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Brand;
 use Illuminate\Http\Request;
+use Yajra\DataTables\Facades\DataTables;
 
 class BrandsController extends Controller
 {
@@ -21,6 +22,26 @@ class BrandsController extends Controller
             ['data' => 'action', 'name' => 'action', 'orderable' => false, 'searchable' => false, 'th' => 'Actions']
         ];
 
+        if (request()->ajax()) {
+            $query = Brand::query()->select('brands.*');
+
+            return DataTables::of($query)
+                ->addIndexColumn()
+                ->addColumn('is_active', function ($brand) {
+                    return $brand->is_active ? '<span class="text-green-600">Active</span>' : '<span class="text-red-600">Inactive</span>';
+                })
+                ->addColumn('created_at', function ($brand) {
+                    return $brand->created_at?->format('M d, Y');
+                })
+                ->addColumn('action', function ($brand) {
+                    $show = route('admin.brands.show', $brand->id);
+                    $edit = route('admin.brands.edit', $brand->id);
+                    return '<a href="' . $show . '" class="text-indigo-600">View</a> | <a href="' . $edit . '" class="text-blue-600">Edit</a>';
+                })
+                ->rawColumns(['is_active', 'action'])
+                ->make(true);
+        }
+
         return view('admin.brands.index', [
             'title' => 'Brands',
             'page_title' => 'Brands Management',
@@ -29,8 +50,9 @@ class BrandsController extends Controller
                 ['title' => 'Brands']
             ],
             'columns' => $columns,
-            'url' => route('admin.brands.get_data'),
+            'url' => route('admin.brands.index'),
             'table_id' => 'brands_table',
+            'server_side' => true,
             'action_button' => '<a href="' . route('admin.brands.create') . '" class="btn btn-sm btn-primary"><i class="fas fa-plus me-2"></i>Add Brand</a>'
         ]);
     }

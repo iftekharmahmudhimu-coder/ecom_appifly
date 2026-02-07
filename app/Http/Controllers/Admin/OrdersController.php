@@ -13,9 +13,29 @@ class OrdersController extends Controller
     /**
      * Display a listing of orders.
      */
-    public function index()
+    public function index(Request $request)
     {
-        return view('admin.orders.index');
+        if ($request->ajax()) {
+            return $this->get_data();
+        }
+
+        // prepare view (blade already exists)
+        $columns = [
+            ['data' => 'order_number', 'name' => 'order_number'],
+            ['data' => 'user_name', 'name' => 'user_name'],
+            ['data' => 'user_email', 'name' => 'user_email'],
+            ['data' => 'total_amount', 'name' => 'total_amount'],
+            ['data' => 'status', 'name' => 'status', 'orderable' => false, 'searchable' => false],
+            ['data' => 'created_at', 'name' => 'created_at'],
+            ['data' => 'action', 'name' => 'action', 'orderable' => false, 'searchable' => false],
+        ];
+
+        return view('admin.orders.index', [
+            'columns' => $columns,
+            'url' => route('admin.orders.index'),
+            'table_id' => 'ordersTable',
+            'server_side' => true,
+        ]);
     }
 
     /**

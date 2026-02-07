@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Unit;
 use Illuminate\Http\Request;
+use Yajra\DataTables\Facades\DataTables;
 
 class UnitsController extends Controller
 {
@@ -21,6 +22,27 @@ class UnitsController extends Controller
             ['data' => 'action', 'name' => 'action', 'orderable' => false, 'searchable' => false, 'th' => 'Actions']
         ];
 
+        // If AJAX, return Yajra DataTables server-side JSON
+        if (request()->ajax()) {
+            $query = Unit::query()->select('units.*');
+
+            return DataTables::of($query)
+                ->addIndexColumn()
+                ->addColumn('is_active', function ($unit) {
+                    return $unit->is_active ? '<span class="text-green-600">Active</span>' : '<span class="text-red-600">Inactive</span>';
+                })
+                ->addColumn('created_at', function ($unit) {
+                    return $unit->created_at?->format('M d, Y');
+                })
+                ->addColumn('action', function ($unit) {
+                    $show = route('admin.units.show', $unit->id);
+                    $edit = route('admin.units.edit', $unit->id);
+                    return '<a href="' . $show . '" class="text-indigo-600">View</a> | <a href="' . $edit . '" class="text-blue-600">Edit</a>';
+                })
+                ->rawColumns(['is_active', 'action'])
+                ->make(true);
+        }
+
         return view('admin.units.index', [
             'title' => 'Units',
             'page_title' => 'Units Management',
@@ -29,8 +51,9 @@ class UnitsController extends Controller
                 ['title' => 'Units']
             ],
             'columns' => $columns,
-            'url' => route('admin.units.get_data'),
+            'url' => route('admin.units.index'),
             'table_id' => 'units_table',
+            'server_side' => true,
             'action_button' => '<a href="' . route('admin.units.create') . '" class="btn btn-sm btn-primary"><i class="fas fa-plus me-2"></i>Add Unit</a>'
         ]);
     }

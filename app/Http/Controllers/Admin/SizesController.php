@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Size;
 use Illuminate\Http\Request;
+use Yajra\DataTables\Facades\DataTables;
 
 class SizesController extends Controller
 {
@@ -21,6 +22,26 @@ class SizesController extends Controller
             ['data' => 'action', 'name' => 'action', 'orderable' => false, 'searchable' => false, 'th' => 'Actions']
         ];
 
+        if (request()->ajax()) {
+            $query = Size::query()->select('sizes.*');
+
+            return DataTables::of($query)
+                ->addIndexColumn()
+                ->addColumn('is_active', function ($size) {
+                    return $size->is_active ? '<span class="text-green-600">Active</span>' : '<span class="text-red-600">Inactive</span>';
+                })
+                ->addColumn('created_at', function ($size) {
+                    return $size->created_at?->format('M d, Y');
+                })
+                ->addColumn('action', function ($size) {
+                    $show = route('admin.sizes.show', $size->id);
+                    $edit = route('admin.sizes.edit', $size->id);
+                    return '<a href="' . $show . '" class="text-indigo-600">View</a> | <a href="' . $edit . '" class="text-blue-600">Edit</a>';
+                })
+                ->rawColumns(['is_active', 'action'])
+                ->make(true);
+        }
+
         return view('admin.sizes.index', [
             'title' => 'Sizes',
             'page_title' => 'Sizes Management',
@@ -29,8 +50,9 @@ class SizesController extends Controller
                 ['title' => 'Sizes']
             ],
             'columns' => $columns,
-            'url' => route('admin.sizes.get_data'),
+            'url' => route('admin.sizes.index'),
             'table_id' => 'sizes_table',
+            'server_side' => true,
             'action_button' => '<a href="' . route('admin.sizes.create') . '" class="btn btn-sm btn-primary"><i class="fas fa-plus me-2"></i>Add Size</a>'
         ]);
     }

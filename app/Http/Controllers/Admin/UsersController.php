@@ -14,9 +14,28 @@ class UsersController extends Controller
     /**
      * Display a listing of users.
      */
-    public function index()
+    public function index(Request $request)
     {
-        return view('admin.users.index');
+        if ($request->ajax()) {
+            return $this->get_data();
+        }
+
+        // prepare columns if blade wants them
+        $columns = [
+            ['data' => 'name', 'name' => 'name', 'th' => 'Name'],
+            ['data' => 'email', 'name' => 'email', 'th' => 'Email'],
+            ['data' => 'roles', 'name' => 'roles', 'th' => 'Role'],
+            ['data' => 'status', 'name' => 'status', 'th' => 'Status'],
+            ['data' => 'created_at', 'name' => 'created_at', 'th' => 'Joined'],
+            ['data' => 'action', 'name' => 'action', 'orderable' => false, 'searchable' => false, 'th' => 'Action'],
+        ];
+
+        return view('admin.users.index', [
+            'columns' => $columns,
+            'url' => route('admin.users.index'),
+            'table_id' => 'usersTable',
+            'server_side' => true,
+        ]);
     }
 
     /**

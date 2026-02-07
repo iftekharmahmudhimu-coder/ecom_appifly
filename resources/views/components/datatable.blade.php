@@ -37,12 +37,17 @@
     <script>
     $(document).ready(function() {
         let columns = @json($columns);
-        let dtColumns = columns.filter(col => !col.visible || col.visible !== false);
-        
+        // Only include visible columns (default: visible)
+        let dtColumns = columns.filter(col => typeof col.visible === 'undefined' || col.visible !== false);
+
+        let serverSide = @json($server_side ?? true);
+        let ajaxOption = serverSide ? '{{ $url ?? '' }}' : { url: '{{ $url ?? '' }}', dataSrc: function(json) { return json.data ?? json; } };
+
         $('#{{ $table_id ?? 'data-table' }}').DataTable({
             processing: true,
-            serverSide: true,
-            ajax: '{{ $url ?? '' }}',
+            serverSide: serverSide,
+            responsive: true,
+            ajax: ajaxOption,
             columns: dtColumns,
             order: @json($order ?? [[0, 'desc']]),
             pageLength: @json($page_length ?? 10),

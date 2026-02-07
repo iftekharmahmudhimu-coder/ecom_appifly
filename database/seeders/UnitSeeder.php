@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Unit;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class UnitSeeder extends Seeder
 {
@@ -24,7 +25,11 @@ class UnitSeeder extends Seeder
         ];
 
         foreach ($units as $unit) {
-            Unit::create($unit);
+            $slug = Str::slug($unit['name']);
+            Unit::firstOrCreate(
+                ['name' => $unit['name']],
+                ['symbol' => $unit['symbol'] ?? null, 'slug' => $slug]
+            );
         }
     }
 }

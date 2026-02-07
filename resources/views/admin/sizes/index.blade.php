@@ -21,19 +21,20 @@
         </div>
     </div>
 
-    <x-admin-datatable title="{{ $title ?? 'List' }}">
-        <table id="{{ $table_id }}" class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
-                <tr>
-                    @foreach($columns as $column)
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
-                            {{ $column['th'] ?? ucfirst($column['data'] ?? '') }}
-                        </th>
-                    @endforeach
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-200"></tbody>
-        </table>
+    <x-admin-datatable title="{{ $title ?? 'List' }}" :id="$table_id"
+        data-url="{{ $url }}"
+        data-columns="{{ htmlspecialchars(json_encode($columns), ENT_QUOTES, 'UTF-8') }}"
+        data-order="{{ htmlspecialchars(json_encode($order ?? [[0, 'desc']]), ENT_QUOTES, 'UTF-8') }}"
+    >
+        <thead class="bg-gray-50">
+            <tr>
+                @foreach($columns as $column)
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
+                        {{ $column['th'] ?? ucfirst($column['data'] ?? '') }}
+                    </th>
+                @endforeach
+            </tr>
+        </thead>
     </x-admin-datatable>
 
     <!-- Dynamic Modal Component (fields supplied here) -->
@@ -56,20 +57,7 @@
 
 </x-admin-layout>
 
-@push('scripts')
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
-<script>
-    $(document).ready(function() {
-        $('#{{ $table_id }}').DataTable({
-            processing: true,
-            serverSide: true,
-            responsive: true,
-            ajax: '{{ $url }}',
-            columns: @json($columns),
-            order: [[0, 'desc']]
-        });
-    });
-</script>
+@push('styles')
+<link href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css" rel="stylesheet">
 @endpush
 

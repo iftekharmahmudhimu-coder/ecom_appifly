@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Color;
+use Illuminate\Support\Str;
 use Illuminate\Database\Seeder;
 
 class ColorSeeder extends Seeder
@@ -24,7 +25,11 @@ class ColorSeeder extends Seeder
         ];
 
         foreach ($colors as $color) {
-            Color::create($color);
+            $slug = Str::slug($color['name']);
+            Color::firstOrCreate(
+                ['name' => $color['name']],
+                ['hex_code' => $color['hex_code'] ?? null, 'slug' => $slug]
+            );
         }
     }
 }
