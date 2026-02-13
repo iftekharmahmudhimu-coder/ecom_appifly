@@ -23,8 +23,8 @@
 
     <x-admin-datatable title="{{ $title ?? 'List' }}" :id="$table_id"
         data-url="{{ $url }}"
-        data-columns="{{ htmlspecialchars(json_encode($columns), ENT_QUOTES, 'UTF-8') }}"
-        data-order="{{ htmlspecialchars(json_encode($order ?? [[0, 'desc']]), ENT_QUOTES, 'UTF-8') }}"
+        :data-columns="json_encode($columns)"
+        :data-order="json_encode($order ?? [[0, 'desc']])"
     >
         <thead class="bg-gray-50">
             <tr>
@@ -58,6 +58,5 @@
 </x-admin-layout>
 
 @push('styles')
-<link href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css" rel="stylesheet">
 @endpush
 

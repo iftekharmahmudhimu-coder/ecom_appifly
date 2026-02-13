@@ -15,11 +15,12 @@ class BrandsController extends Controller
     public function index()
     {
         $columns = [
+            ['data' => 'id', 'name' => 'id', 'th' => 'ID', 'width' => '5%'],
             ['data' => 'name', 'name' => 'name', 'th' => 'Name'],
             ['data' => 'slug', 'name' => 'slug', 'th' => 'Slug'],
-            ['data' => 'is_active', 'name' => 'is_active', 'searchable' => false, 'th' => 'Status'],
+            ['data' => 'is_active', 'name' => 'is_active', 'searchable' => false, 'th' => 'Status', 'orderable' => false],
             ['data' => 'created_at', 'name' => 'created_at', 'th' => 'Created'],
-            ['data' => 'action', 'name' => 'action', 'orderable' => false, 'searchable' => false, 'th' => 'Actions']
+            ['data' => 'action', 'name' => 'action', 'orderable' => false, 'searchable' => false, 'th' => 'Actions', 'width' => '15%']
         ];
 
         if (request()->ajax()) {
@@ -28,15 +29,22 @@ class BrandsController extends Controller
             return DataTables::of($query)
                 ->addIndexColumn()
                 ->addColumn('is_active', function ($brand) {
-                    return $brand->is_active ? '<span class="text-green-600">Active</span>' : '<span class="text-red-600">Inactive</span>';
+                    return $brand->is_active
+                        ? '<span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Active</span>'
+                        : '<span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Inactive</span>';
                 })
                 ->addColumn('created_at', function ($brand) {
                     return $brand->created_at?->format('M d, Y');
                 })
                 ->addColumn('action', function ($brand) {
-                    $show = route('admin.brands.show', $brand->id);
-                    $edit = route('admin.brands.edit', $brand->id);
-                    return '<a href="' . $show . '" class="text-indigo-600">View</a> | <a href="' . $edit . '" class="text-blue-600">Edit</a>';
+                    return '<div class="flex gap-2">
+                        <button type="button" onclick="editBrand(' . $brand->id . ')" class="px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
+                            <i class="fas fa-edit"></i>Edit
+                        </button>
+                        <button type="button" onclick="deleteBrand(' . $brand->id . ')" class="px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded bg-red-50 text-red-700 hover:bg-red-100 transition">
+                            <i class="fas fa-trash"></i>Delete
+                        </button>
+                    </div>';
                 })
                 ->rawColumns(['is_active', 'action'])
                 ->make(true);
@@ -135,6 +143,10 @@ class BrandsController extends Controller
      */
     public function edit(Brand $brand)
     {
+        if (request()->ajax()) {
+            return response()->json($brand);
+        }
+
         return view('admin.brands.edit', [
             'title' => 'Edit Brand',
             'page_title' => 'Edit Brand',
@@ -174,9 +186,22 @@ class BrandsController extends Controller
      */
     public function destroy(Brand $brand)
     {
-        $brand->delete();
+        try {
+            $brand->delete();
 
-        return redirect()->route('admin.brands.index')
-            ->with('success', 'Brand deleted successfully.');
+            if (request()->ajax()) {
+                return response()->json(['success' => true, 'message' => 'Brand deleted successfully.']);
+            }
+
+            return redirect()->route('admin.brands.index')
+                ->with('success', 'Brand deleted successfully.');
+        } catch (\Throwable $e) {
+            if (request()->ajax()) {
+                return response()->json(['success' => false, 'message' => 'Failed to delete brand.'], 500);
+            }
+
+            return redirect()->back()
+                ->with('error', 'Failed to delete brand.');
+        }
     }
 }

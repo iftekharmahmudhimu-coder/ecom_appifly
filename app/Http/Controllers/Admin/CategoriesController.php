@@ -15,11 +15,12 @@ class CategoriesController extends Controller
     public function index()
     {
         $columns = [
+            ['data' => 'id', 'name' => 'id', 'th' => 'ID', 'width' => '5%'],
             ['data' => 'name', 'name' => 'name', 'th' => 'Name'],
             ['data' => 'slug', 'name' => 'slug', 'th' => 'Slug'],
-            ['data' => 'is_active', 'name' => 'is_active', 'searchable' => false, 'th' => 'Status'],
+            ['data' => 'is_active', 'name' => 'is_active', 'searchable' => false, 'th' => 'Status', 'orderable' => false],
             ['data' => 'created_at', 'name' => 'created_at', 'th' => 'Created'],
-            ['data' => 'action', 'name' => 'action', 'orderable' => false, 'searchable' => false, 'th' => 'Actions']
+            ['data' => 'action', 'name' => 'action', 'orderable' => false, 'searchable' => false, 'th' => 'Actions', 'width' => '15%']
         ];
 
         if (request()->ajax()) {
@@ -28,15 +29,22 @@ class CategoriesController extends Controller
             return DataTables::of($query)
                 ->addIndexColumn()
                 ->addColumn('is_active', function ($category) {
-                    return $category->is_active ? '<span class="text-green-600">Active</span>' : '<span class="text-red-600">Inactive</span>';
+                    return $category->is_active
+                        ? '<span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Active</span>'
+                        : '<span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Inactive</span>';
                 })
                 ->addColumn('created_at', function ($category) {
                     return $category->created_at?->format('M d, Y');
                 })
                 ->addColumn('action', function ($category) {
-                    $show = route('admin.categories.show', $category->id);
-                    $edit = route('admin.categories.edit', $category->id);
-                    return '<a href="' . $show . '" class="text-indigo-600">View</a> | <a href="' . $edit . '" class="text-blue-600">Edit</a>';
+                    return '<div class="flex gap-2">
+                        <button type="button" onclick="editCategory(' . $category->id . ')" class="px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
+                            <i class="fas fa-edit"></i>Edit
+                        </button>
+                        <button type="button" onclick="deleteCategory(' . $category->id . ')" class="px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded bg-red-50 text-red-700 hover:bg-red-100 transition">
+                            <i class="fas fa-trash"></i>Delete
+                        </button>
+                    </div>';
                 })
                 ->rawColumns(['is_active', 'action'])
                 ->make(true);
@@ -142,6 +150,10 @@ class CategoriesController extends Controller
      */
     public function edit(Category $category)
     {
+        if (request()->ajax()) {
+            return response()->json($category);
+        }
+
         return view('admin.categories.edit', [
             'title' => 'Edit Category',
             'page_title' => 'Edit Category',
@@ -172,6 +184,10 @@ class CategoriesController extends Controller
 
         $category->update($validated);
 
+        if ($request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Category updated successfully.']);
+        }
+
         return redirect()->route('admin.categories.show', $category)
             ->with('success', 'Category updated successfully.');
     }
@@ -181,9 +197,22 @@ class CategoriesController extends Controller
      */
     public function destroy(Category $category)
     {
-        $category->delete();
+        try {
+            $category->delete();
 
-        return redirect()->route('admin.categories.index')
-            ->with('success', 'Category deleted successfully.');
+            if (request()->ajax()) {
+                return response()->json(['success' => true, 'message' => 'Category deleted successfully.']);
+            }
+
+            return redirect()->route('admin.categories.index')
+                ->with('success', 'Category deleted successfully.');
+        } catch (\Throwable $e) {
+            if (request()->ajax()) {
+                return response()->json(['success' => false, 'message' => 'Failed to delete category.'], 500);
+            }
+
+            return redirect()->back()
+                ->with('error', 'Failed to delete category.');
+        }
     }
 }

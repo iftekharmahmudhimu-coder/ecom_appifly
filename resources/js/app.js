@@ -10,6 +10,15 @@ import $ from 'jquery';
 window.$ = $;
 window.jQuery = $;
 
+// Import DataTables JS and CSS - must be after jQuery is set globally
+import DataTable from 'datatables.net-dt';
+import 'datatables.net-dt/css/dataTables.dataTables.css';
+import 'datatables.net-responsive-dt';
+import 'datatables.net-responsive-dt/css/responsive.dataTables.css';
+
+// Make DataTable available globally
+window.DataTable = DataTable;
+
 // Import Alpine.js
 import Alpine from 'alpinejs';
 window.Alpine = Alpine;

@@ -23,8 +23,8 @@
 
     <x-admin-datatable title="{{ $title ?? 'List' }}" :id="$table_id"
         data-url="{{ $url }}"
-        data-columns="{{ htmlspecialchars(json_encode($columns), ENT_QUOTES, 'UTF-8') }}"
-        data-order="{{ htmlspecialchars(json_encode($order ?? [[0, 'desc']]), ENT_QUOTES, 'UTF-8') }}"
+        :data-columns="json_encode($columns)"
+        :data-order="json_encode($order ?? [[0, 'desc']])"
     >
         <thead class="bg-gray-50">
             <tr>
@@ -65,6 +65,78 @@
 </x-admin-layout>
 
 @push('styles')
-<link href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css" rel="stylesheet">
 @endpush
+
+<script>
+$(document).ready(function() {
+    let editingBrandId = null;
+
+    // Edit function
+    window.editBrand = function(brandId) {
+        editingBrandId = brandId;
+        fetch(`{{ route('admin.brands.index') }}/${brandId}/edit`)
+            .then(response => {
+                if (!response.ok) throw new Error('Failed to fetch brand data');
+                return response.json();
+            })
+            .then(data => {
+                $('input[name="name"]').val(data.name || '');
+                $('textarea[name="description"]').val(data.description || '');
+                $('input[name="is_active"]').prop('checked', data.is_active ? true : false);
+
+                const modal = $('[data-modal-edit="brand-modal"]');
+                if (modal.length) {
+                    modal.find('.modal-title').text('Edit Brand');
+                    modal.find('.submit-btn').text('Update Brand');
+                }
+
+                window.dispatchEvent(new CustomEvent('open-modal', { detail: 'brand-modal' }));
+            })
+            .catch(error => {
+                console.error('Error fetching brand:', error);
+                alert('Failed to load brand data');
+            });
+    };
+
+    // Delete function
+    window.deleteBrand = function(brandId) {
+        if (!confirm('Are you sure you want to delete this brand? This action cannot be undone.')) {
+            return;
+        }
+
+        const $deleteBtn = $(event.target).closest('button');
+        $deleteBtn.prop('disabled', true);
+
+        fetch(`{{ route('admin.brands.index') }}/${brandId}`, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            }
+        })
+        .then(response => {
+            if (!response.ok) throw new Error('Delete failed');
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                const $table = $('#brands_table');
+                if ($table.length && $.fn.DataTable.isDataTable($table)) {
+                    $table.DataTable().ajax.reload();
+                }
+            } else {
+                alert('Error: ' + (data.message || 'Failed to delete'));
+                $deleteBtn.prop('disabled', false);
+            }
+        })
+        .catch(error => {
+            console.error('Error deleting brand:', error);
+            alert('Failed to delete brand');
+            $deleteBtn.prop('disabled', false);
+        });
+    };
+});
+</script>
 

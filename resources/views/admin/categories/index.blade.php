@@ -14,8 +14,8 @@
 
     <x-admin-datatable title="{{ $title ?? 'List' }}" :id="$table_id"
         data-url="{{ $url }}"
-        data-columns="{{ htmlspecialchars(json_encode($columns), ENT_QUOTES, 'UTF-8') }}"
-        data-order="{{ htmlspecialchars(json_encode($order ?? [[0, 'desc']]), ENT_QUOTES, 'UTF-8') }}"
+        :data-columns="json_encode($columns)"
+        :data-order="json_encode($order ?? [[0, 'desc']])"
     >
         <thead class="bg-gray-50">
             <tr>
@@ -31,6 +31,78 @@
 </x-admin-layout>
 
 @push('styles')
-<link href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css" rel="stylesheet">
 @endpush
+
+<script>
+$(document).ready(function() {
+    let editingCategoryId = null;
+
+    // Edit function
+    window.editCategory = function(categoryId) {
+        editingCategoryId = categoryId;
+        fetch(`{{ route('admin.categories.index') }}/${categoryId}/edit`)
+            .then(response => {
+                if (!response.ok) throw new Error('Failed to fetch category data');
+                return response.json();
+            })
+            .then(data => {
+                $('input[name="name"]').val(data.name || '');
+                $('textarea[name="description"]').val(data.description || '');
+                $('input[name="is_active"]').prop('checked', data.is_active ? true : false);
+
+                const modal = $('[data-modal-edit="category-modal"]');
+                if (modal.length) {
+                    modal.find('.modal-title').text('Edit Category');
+                    modal.find('.submit-btn').text('Update Category');
+                }
+
+                window.dispatchEvent(new CustomEvent('open-modal', { detail: 'category-modal' }));
+            })
+            .catch(error => {
+                console.error('Error fetching category:', error);
+                alert('Failed to load category data');
+            });
+    };
+
+    // Delete function
+    window.deleteCategory = function(categoryId) {
+        if (!confirm('Are you sure you want to delete this category? This action cannot be undone.')) {
+            return;
+        }
+
+        const $deleteBtn = $(event.target).closest('button');
+        $deleteBtn.prop('disabled', true);
+
+        fetch(`{{ route('admin.categories.index') }}/${categoryId}`, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            }
+        })
+        .then(response => {
+            if (!response.ok) throw new Error('Delete failed');
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                const $table = $('#categories_table');
+                if ($table.length && $.fn.DataTable.isDataTable($table)) {
+                    $table.DataTable().ajax.reload();
+                }
+            } else {
+                alert('Error: ' + (data.message || 'Failed to delete'));
+                $deleteBtn.prop('disabled', false);
+            }
+        })
+        .catch(error => {
+            console.error('Error deleting category:', error);
+            alert('Failed to delete category');
+            $deleteBtn.prop('disabled', false);
+        });
+    };
+});
+</script>
 

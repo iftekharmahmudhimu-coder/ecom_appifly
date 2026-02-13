@@ -23,8 +23,8 @@
 
     <x-admin-datatable title="{{ $title ?? 'List' }}" :id="$table_id"
         data-url="{{ $url }}"
-        data-columns="{{ htmlspecialchars(json_encode($columns), ENT_QUOTES, 'UTF-8') }}"
-        data-order="{{ htmlspecialchars(json_encode($order ?? [[0, 'desc']]), ENT_QUOTES, 'UTF-8') }}"
+        :data-columns="json_encode($columns)"
+        :data-order="json_encode($order ?? [[0, 'desc']])"
     >
         <thead class="bg-gray-50">
             <tr>
@@ -58,6 +58,77 @@
 </x-admin-layout>
 
 @push('styles')
-<link href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css" rel="stylesheet">
 @endpush
+
+<script>
+$(document).ready(function() {
+    let editingSizeId = null;
+
+    // Edit function
+    window.editSize = function(sizeId) {
+        editingSizeId = sizeId;
+        fetch(`{{ route('admin.sizes.index') }}/${sizeId}/edit`)
+            .then(response => {
+                if (!response.ok) throw new Error('Failed to fetch size data');
+                return response.json();
+            })
+            .then(data => {
+                $('input[name="name"]').val(data.name || '');
+                $('input[name="is_active"]').prop('checked', data.is_active ? true : false);
+
+                const modal = $('[data-modal-edit="size-modal"]');
+                if (modal.length) {
+                    modal.find('.modal-title').text('Edit Size');
+                    modal.find('.submit-btn').text('Update Size');
+                }
+
+                window.dispatchEvent(new CustomEvent('open-modal', { detail: 'size-modal' }));
+            })
+            .catch(error => {
+                console.error('Error fetching size:', error);
+                alert('Failed to load size data');
+            });
+    };
+
+    // Delete function
+    window.deleteSize = function(sizeId) {
+        if (!confirm('Are you sure you want to delete this size? This action cannot be undone.')) {
+            return;
+        }
+
+        const $deleteBtn = $(event.target).closest('button');
+        $deleteBtn.prop('disabled', true);
+
+        fetch(`{{ route('admin.sizes.index') }}/${sizeId}`, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            }
+        })
+        .then(response => {
+            if (!response.ok) throw new Error('Delete failed');
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                const $table = $('#sizes_table');
+                if ($table.length && $.fn.DataTable.isDataTable($table)) {
+                    $table.DataTable().ajax.reload();
+                }
+            } else {
+                alert('Error: ' + (data.message || 'Failed to delete'));
+                $deleteBtn.prop('disabled', false);
+            }
+        })
+        .catch(error => {
+            console.error('Error deleting size:', error);
+            alert('Failed to delete size');
+            $deleteBtn.prop('disabled', false);
+        });
+    };
+});
+</script>
 
