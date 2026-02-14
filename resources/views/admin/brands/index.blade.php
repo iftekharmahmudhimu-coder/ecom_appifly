@@ -4,6 +4,9 @@
         collect($breadcrumb ?? [])->map(fn($item) => ['label' => $item['title'] ?? $item, 'url' => $item['url'] ?? null])->toArray()
     )" />
 
+    <!-- Alert Component -->
+    <x-alert />
+
     <!-- Page Header with Action Buttons -->
     <div class="mb-8 flex items-center justify-between">
         <div>
@@ -12,6 +15,7 @@
         <div class="flex gap-3">
             <!-- Modal Trigger Button -->
             <button type="button" 
+                    data-modal-trigger="brand-modal"
                     @click="$dispatch('open-modal', 'brand-modal'); window.dispatchEvent(new CustomEvent('open-modal', {detail: 'brand-modal'}))"
                     class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium">
                 <i class="fas fa-plus mr-2"></i>Add Brand
@@ -38,13 +42,18 @@
     </x-admin-datatable>
 
     <!-- Dynamic Modal Component (fields supplied here) -->
-    <x-dynamic-modal name="brand-modal" title="Add Brand" :action="route('admin.brands.store')" method="POST" submitText="Add Brand" submitColor="indigo">
+    <x-dynamic-modal name="brand-modal" title="Add Brand" :action="route('admin.brands.store')" method="POST" submitText="Add Brand" submitColor="indigo"
+                      :storeRoute="route('admin.brands.store')" :updateRouteBase="route('admin.brands.index')">
+        @csrf
+        <input type="hidden" name="_method" id="form-method" value="POST">
+        
         <x-input 
             name="name"
             label="Brand Name"
             type="text"
             :required="true"
             placeholder="Enter brand name"
+            :value="old('name')"
         />
 
         <x-textarea 
@@ -52,6 +61,7 @@
             label="Description"
             :rows="4"
             placeholder="Enter brand description"
+            :value="old('description')"
         />
 
         <x-checkbox
@@ -68,75 +78,113 @@
 @endpush
 
 <script>
-$(document).ready(function() {
-    let editingBrandId = null;
+let editingBrandId = null;
 
-    // Edit function
-    window.editBrand = function(brandId) {
-        editingBrandId = brandId;
-        fetch(`{{ route('admin.brands.index') }}/${brandId}/edit`)
-            .then(response => {
-                if (!response.ok) throw new Error('Failed to fetch brand data');
-                return response.json();
-            })
-            .then(data => {
-                $('input[name="name"]').val(data.name || '');
-                $('textarea[name="description"]').val(data.description || '');
-                $('input[name="is_active"]').prop('checked', data.is_active ? true : false);
-
-                const modal = $('[data-modal-edit="brand-modal"]');
-                if (modal.length) {
-                    modal.find('.modal-title').text('Edit Brand');
-                    modal.find('.submit-btn').text('Update Brand');
-                }
-
-                window.dispatchEvent(new CustomEvent('open-modal', { detail: 'brand-modal' }));
-            })
-            .catch(error => {
-                console.error('Error fetching brand:', error);
-                alert('Failed to load brand data');
-            });
-    };
-
-    // Delete function
-    window.deleteBrand = function(brandId) {
-        if (!confirm('Are you sure you want to delete this brand? This action cannot be undone.')) {
-            return;
-        }
-
-        const $deleteBtn = $(event.target).closest('button');
-        $deleteBtn.prop('disabled', true);
-
-        fetch(`{{ route('admin.brands.index') }}/${brandId}`, {
-            method: 'DELETE',
-            headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
-                'Content-Type': 'application/json',
-                'Accept': 'application/json'
-            }
-        })
+// Edit function - defined globally and outside ready
+window.editBrand = function(brandId) {
+    editingBrandId = brandId;
+    const modal = $('[data-modal-edit="brand-modal"]');
+    const form = modal.find('form');
+    const updateRouteBase = modal.data('updateRouteBase');
+    
+    fetch(updateRouteBase + '/' + brandId + '/edit')
         .then(response => {
-            if (!response.ok) throw new Error('Delete failed');
+            if (!response.ok) throw new Error('Failed to fetch brand data');
             return response.json();
         })
         .then(data => {
-            if (data.success) {
-                alert(data.message);
-                const $table = $('#brands_table');
-                if ($table.length && $.fn.DataTable.isDataTable($table)) {
-                    $table.DataTable().ajax.reload();
-                }
-            } else {
-                alert('Error: ' + (data.message || 'Failed to delete'));
-                $deleteBtn.prop('disabled', false);
-            }
+            $('input[name="name"]').val(data.name || '');
+            $('textarea[name="description"]').val(data.description || '');
+            $('input[name="is_active"]').prop('checked', data.is_active ? true : false);
+
+            modal.find('.modal-title').text('Edit Brand');
+            modal.find('.submit-btn').text('Update Brand');
+
+            // Update form action and method to update route
+            const updateUrl = updateRouteBase + '/' + brandId;
+            form.attr('action', updateUrl);
+            $('#form-method').val('PUT');
+
+            window.dispatchEvent(new CustomEvent('open-modal', { detail: 'brand-modal' }));
         })
         .catch(error => {
-            console.error('Error deleting brand:', error);
-            alert('Failed to delete brand');
-            $deleteBtn.prop('disabled', false);
+            console.error('Error fetching brand:', error);
+            alert('Failed to load brand data');
         });
-    };
+};
+
+// Delete function - defined globally and outside ready
+window.deleteBrand = function(brandId) {
+    if (!confirm('Are you sure you want to delete this brand? This action cannot be undone.')) {
+        return;
+    }
+
+    const $deleteBtn = $(event.target).closest('button');
+    $deleteBtn.prop('disabled', true);
+
+    fetch(`{{ route('admin.brands.index') }}/${brandId}`, {
+        method: 'DELETE',
+        headers: {
+            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        }
+    })
+    .then(response => {
+        if (!response.ok) throw new Error('Delete failed');
+        return response.json();
+    })
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            const $table = $('#brands_table');
+            if ($table.length && $.fn.DataTable.isDataTable($table)) {
+                $table.DataTable().ajax.reload();
+            }
+        } else {
+            alert('Error: ' + (data.message || 'Failed to delete'));
+            $deleteBtn.prop('disabled', false);
+        }
+    })
+    .catch(error => {
+        console.error('Error deleting brand:', error);
+        alert('Failed to delete brand');
+        $deleteBtn.prop('disabled', false);
+    });
+};
+
+$(document).ready(function() {
+    // Reset form when opening add modal
+    $(document).on('click', 'button[type="button"][data-modal-trigger="brand-modal"]', function() {
+        editingBrandId = null;
+        
+        // Reset form fields
+        $('input[name="name"]').val('');
+        $('textarea[name="description"]').val('');
+        $('input[name="is_active"]').prop('checked', true);
+
+        // Reset modal title and button
+        const modal = $('[data-modal-edit="brand-modal"]');
+        modal.find('.modal-title').text('Add Brand');
+        modal.find('.submit-btn').text('Add Brand');
+
+        // Reset form action and method to store route
+        const form = modal.find('form');
+        const storeRoute = modal.data('storeRoute');
+        form.attr('action', storeRoute);
+        $('#form-method').val('POST');
+    });
+
+    // Form submission handler - regular form submission
+    $(document).on('submit', '[data-modal-edit="brand-modal"] form', function(e) {
+        // Allow normal form submission
+        editingBrandId = null;
+
+        // Reset modal title and button for next use
+        const modal = $('[data-modal-edit="brand-modal"]');
+        modal.find('.modal-title').text('Add Brand');
+        modal.find('.submit-btn').text('Add Brand');
+    });
 });
 </script>
 

@@ -177,7 +177,7 @@ class BrandsController extends Controller
 
         $brand->update($validated);
 
-        return redirect()->route('admin.brands.show', $brand)
+        return redirect()->route('admin.brands.index')
             ->with('success', 'Brand updated successfully.');
     }
 

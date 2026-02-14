@@ -184,11 +184,7 @@ class CategoriesController extends Controller
 
         $category->update($validated);
 
-        if ($request->ajax()) {
-            return response()->json(['success' => true, 'message' => 'Category updated successfully.']);
-        }
-
-        return redirect()->route('admin.categories.show', $category)
+        return redirect()->route('admin.categories.index')
             ->with('success', 'Category updated successfully.');
     }
 

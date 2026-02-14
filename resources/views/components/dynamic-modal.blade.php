@@ -6,7 +6,9 @@
     'submitText' => 'Save',
     'cancelText' => 'Cancel',
     'submitColor' => 'blue',
-    'maxWidth' => 'md'
+    'maxWidth' => 'md',
+    'storeRoute' => '#',
+    'updateRouteBase' => '#'
 ])
 
 @php
@@ -19,10 +21,10 @@
     ][$maxWidth] ?? 'sm:max-w-md';
 @endphp
 
-<x-modal :name="$name" :show="false" :max-width="$maxWidth">
+<x-modal :name="$name" :show="false" :max-width="$maxWidth" data-modal-edit="{{ $name }}" data-store-route="{{ $storeRoute }}" data-update-route-base="{{ $updateRouteBase }}">
     <div class="bg-white rounded-lg shadow-lg">
         <div class="flex items-center justify-between p-6 border-b border-gray-200">
-            <h2 class="text-xl font-semibold text-gray-900">{{ $title }}</h2>
+            <h2 class="modal-title text-xl font-semibold text-gray-900">{{ $title }}</h2>
             <button @click="show = false" class="text-gray-400 hover:text-gray-600 transition">
                 <i class="fas fa-times text-xl"></i>
             </button>
@@ -43,7 +45,7 @@
                 <button type="button" @click="show = false" class="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition font-medium">
                     {{ $cancelText }}
                 </button>
-                <button type="submit" class="px-4 py-2 text-white bg-{{ $submitColor }}-600 rounded-lg hover:bg-{{ $submitColor }}-700 transition font-medium">
+                <button type="submit" class="submit-btn px-4 py-2 text-white bg-{{ $submitColor }}-600 rounded-lg hover:bg-{{ $submitColor }}-700 transition font-medium">
                     <i class="fas fa-check mr-2"></i>{{ $submitText }}
                 </button>
             </div>

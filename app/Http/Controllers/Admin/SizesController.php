@@ -171,7 +171,7 @@ class SizesController extends Controller
 
         $size->update($validated);
 
-        return redirect()->route('admin.sizes.show', $size)
+        return redirect()->route('admin.sizes.index')
             ->with('success', 'Size updated successfully.');
     }
 

@@ -164,7 +164,7 @@ class UnitsController extends Controller
 
         $unit->update($validated);
 
-        return redirect()->route('admin.units.show', $unit)
+        return redirect()->route('admin.units.index')
             ->with('success', 'Unit updated successfully.');
     }
 
