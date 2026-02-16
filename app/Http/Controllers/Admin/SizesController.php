@@ -41,7 +41,7 @@ class SizesController extends Controller
                         <button type="button" onclick="editSize(' . $size->id . ')" class="px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
                             <i class="fas fa-edit"></i>Edit
                         </button>
-                        <button type="button" onclick="deleteSize(' . $size->id . ')" class="px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded bg-red-50 text-red-700 hover:bg-red-100 transition">
+                        <button type="button" onclick="deleteSize(' . $size->id . ', this)" class="px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded bg-red-50 text-red-700 hover:bg-red-100 transition">
                             <i class="fas fa-trash"></i>Delete
                         </button>
                     </div>';
@@ -61,7 +61,7 @@ class SizesController extends Controller
             'url' => route('admin.sizes.index'),
             'table_id' => 'sizes_table',
             'server_side' => true,
-            'action_button' => '<a href="' . route('admin.sizes.create') . '" class="btn btn-sm btn-primary"><i class="fas fa-plus me-2"></i>Add Size</a>'
+            'action_button' => ''
         ]);
     }
 
@@ -111,9 +111,9 @@ class SizesController extends Controller
             'name' => 'required|string|unique:sizes,name',
             'slug' => 'string|unique:sizes,slug',
             'code' => 'nullable|string|unique:sizes,code',
-            'is_active' => 'boolean',
         ]);
 
+        $validated['is_active'] = $request->boolean('is_active');
         $size = Size::create($validated);
 
         return redirect()->route('admin.sizes.show', $size)
@@ -140,8 +140,12 @@ class SizesController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Size $size)
+    public function edit(Request $request, Size $size)
     {
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($size);
+        }
+
         return view('admin.sizes.edit', [
             'title' => 'Edit Size',
             'page_title' => 'Edit Size',
@@ -166,9 +170,9 @@ class SizesController extends Controller
             'name' => 'required|string|unique:sizes,name,' . $size->id,
             'slug' => 'string|unique:sizes,slug,' . $size->id,
             'code' => 'nullable|string|unique:sizes,code,' . $size->id,
-            'is_active' => 'boolean',
         ]);
 
+        $validated['is_active'] = $request->boolean('is_active');
         $size->update($validated);
 
         return redirect()->route('admin.sizes.index')
@@ -178,9 +182,13 @@ class SizesController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Size $size)
+    public function destroy(Request $request, Size $size)
     {
         $size->delete();
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Size deleted successfully.']);
+        }
 
         return redirect()->route('admin.sizes.index')
             ->with('success', 'Size deleted successfully.');

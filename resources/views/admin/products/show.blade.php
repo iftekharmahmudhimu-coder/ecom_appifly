@@ -1,179 +1,69 @@
-@extends('layouts.app')
+<x-admin-layout>
+    <x-breadcrumb :items="[
+        ['label' => 'Dashboard', 'url' => route('dashboard')],
+        ['label' => 'Products', 'url' => route('admin.products.index')],
+        ['label' => $product->name],
+    ]" />
 
-@section('title', $product->name . ' - Product')
-
-@section('content')
-<div class="container-fluid">
-    <div class="row mb-4">
-        <div class="col-md-8">
-            <h1 class="h3 mb-0">{{ $product->name }}</h1>
+    <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">{{ $product->name }}</h1>
+            <p class="mt-1 text-sm text-gray-600">Product details and inventory overview.</p>
         </div>
-        <div class="col-md-4 text-end">
-            <a href="{{ route('admin.products.edit', $product) }}" class="btn btn-warning btn-sm">
-                <i class="fas fa-edit"></i> Edit
-            </a>
-            <a href="{{ route('admin.products.index') }}" class="btn btn-secondary btn-sm">
-                <i class="fas fa-arrow-left"></i> Back
-            </a>
+
+        <div class="flex gap-3">
+            <a href="{{ route('admin.products.edit', $product) }}" class="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600">Edit</a>
+            <a href="{{ route('admin.products.index') }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Back</a>
         </div>
     </div>
 
-    <div class="row">
-        <div class="col-md-8">
-            <div class="card mb-3">
-                <div class="card-body">
-                    <h5>Product Information</h5>
-                    <table class="table table-sm">
-                        <tr>
-                            <th>Product Name:</th>
-                            <td>{{ $product->name }}</td>
-                        </tr>
-                        <tr>
-                            <th>SKU:</th>
-                            <td><code>{{ $product->sku }}</code></td>
-                        </tr>
-                        <tr>
-                            <th>Slug:</th>
-                            <td>{{ $product->slug }}</td>
-                        </tr>
-                        <tr>
-                            <th>Status:</th>
-                            <td>
-                                <span class="badge {{ $product->is_active ? 'bg-success' : 'bg-danger' }}">
-                                    {{ $product->is_active ? 'Active' : 'Inactive' }}
-                                </span>
-                            </td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
-
-            <div class="card mb-3">
-                <div class="card-body">
-                    <h5>Pricing Information</h5>
-                    <table class="table table-sm">
-                        <tr>
-                            <th>Regular Price:</th>
-                            <td>${{ number_format($product->price, 2) }}</td>
-                        </tr>
-                        <tr>
-                            <th>Cost Price:</th>
-                            <td>${{ number_format($product->cost_price, 2) }}</td>
-                        </tr>
-                        <tr>
-                            <th>Profit Margin:</th>
-                            <td>{{ number_format($product->profit_margin, 2) }}%</td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
-
-            <div class="card mb-3">
-                <div class="card-body">
-                    <h5>Stock Information</h5>
-                    <table class="table table-sm">
-                        <tr>
-                            <th>Quantity:</th>
-                            <td>
-                                <span class="badge {{ $product->quantity > 0 ? 'bg-success' : 'bg-danger' }}">
-                                    {{ $product->quantity }} {{ $product->unit?->name }}
-                                </span>
-                            </td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-semibold text-slate-900">Basic Information</h2>
+            <dl class="mt-4 space-y-3 text-sm">
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Name</dt><dd class="font-medium text-slate-900">{{ $product->name }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">SKU</dt><dd class="font-mono text-slate-900">{{ $product->sku }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Slug</dt><dd class="font-medium text-slate-900">{{ $product->slug }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Status</dt><dd><span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $product->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">{{ $product->is_active ? 'Active' : 'Inactive' }}</span></dd></div>
+            </dl>
 
             @if($product->description)
-                <div class="card mb-3">
-                    <div class="card-body">
-                        <h5>Description</h5>
-                        <p>{{ $product->description }}</p>
-                    </div>
+                <div class="mt-4 border-t border-slate-100 pt-4">
+                    <h3 class="text-sm font-semibold text-slate-700">Description</h3>
+                    <p class="mt-2 text-sm text-slate-700">{{ $product->description }}</p>
                 </div>
             @endif
         </div>
 
-        <div class="col-md-4">
-            <div class="card mb-3">
-                <div class="card-body">
-                    <h5>Categories</h5>
-                    <table class="table table-sm">
-                        <tr>
-                            <th>Category:</th>
-                            <td>{{ $product->category?->name ?? 'N/A' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Sub Category:</th>
-                            <td>{{ $product->sub_category?->name ?? 'N/A' }}</td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-semibold text-slate-900">Pricing & Stock</h2>
+            <dl class="mt-4 space-y-3 text-sm">
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Price</dt><dd class="font-medium text-slate-900">${{ number_format($product->price, 2) }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Cost Price</dt><dd class="font-medium text-slate-900">${{ number_format($product->cost_price, 2) }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Profit Margin</dt><dd class="font-medium text-slate-900">{{ number_format($product->profit_margin, 2) }}%</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Quantity</dt><dd class="font-medium text-slate-900">{{ $product->quantity }} {{ $product->unit?->name }}</dd></div>
+            </dl>
+        </div>
 
-            <div class="card mb-3">
-                <div class="card-body">
-                    <h5>Product Attributes</h5>
-                    <table class="table table-sm">
-                        <tr>
-                            <th>Brand:</th>
-                            <td>{{ $product->brand?->name ?? 'N/A' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Color:</th>
-                            <td>
-                                @if($product->color)
-                                    <div style="width:20px;height:20px;background-color:{{ $product->color->hex_code }};border:1px solid #ddd;display:inline-block;border-radius:3px;"></div>
-                                    {{ $product->color->name }}
-                                @else
-                                    N/A
-                                @endif
-                            </td>
-                        </tr>
-                        <tr>
-                            <th>Size:</th>
-                            <td>{{ $product->size?->name ?? 'N/A' }}</td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-semibold text-slate-900">Classification</h2>
+            <dl class="mt-4 space-y-3 text-sm">
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Category</dt><dd class="font-medium text-slate-900">{{ $product->category?->name ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Sub Category</dt><dd class="font-medium text-slate-900">{{ $product->sub_category?->name ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Brand</dt><dd class="font-medium text-slate-900">{{ $product->brand?->name ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Color</dt><dd class="font-medium text-slate-900">{{ $product->color?->name ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Size</dt><dd class="font-medium text-slate-900">{{ $product->size?->name ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Seller</dt><dd class="font-medium text-slate-900">{{ $product->seller?->shop_name ?? 'N/A' }}</dd></div>
+            </dl>
+        </div>
 
-            <div class="card mb-3">
-                <div class="card-body">
-                    <h5>Seller</h5>
-                    <table class="table table-sm">
-                        <tr>
-                            <th>Seller:</th>
-                            <td>
-                                @if($product->seller)
-                                    <a href="{{ route('admin.sellers.show', $product->seller) }}">
-                                        {{ $product->seller->shop_name }}
-                                    </a>
-                                @else
-                                    N/A
-                                @endif
-                            </td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
-
-            <div class="card">
-                <div class="card-body">
-                    <h5>Meta Information</h5>
-                    <table class="table table-sm">
-                        <tr>
-                            <th>Created:</th>
-                            <td>{{ $product->created_at->format('M d, Y H:i') }}</td>
-                        </tr>
-                        <tr>
-                            <th>Updated:</th>
-                            <td>{{ $product->updated_at->format('M d, Y H:i') }}</td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-semibold text-slate-900">Meta</h2>
+            <dl class="mt-4 space-y-3 text-sm">
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Image URL</dt><dd class="max-w-[70%] truncate text-right font-medium text-slate-900">{{ $product->image_url ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Created</dt><dd class="font-medium text-slate-900">{{ $product->created_at->format('M d, Y H:i') }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Updated</dt><dd class="font-medium text-slate-900">{{ $product->updated_at->format('M d, Y H:i') }}</dd></div>
+            </dl>
         </div>
     </div>
-</div>
-@endsection
+</x-admin-layout>

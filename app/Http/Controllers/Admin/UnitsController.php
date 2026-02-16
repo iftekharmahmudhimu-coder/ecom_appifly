@@ -35,9 +35,14 @@ class UnitsController extends Controller
                     return $unit->created_at?->format('M d, Y');
                 })
                 ->addColumn('action', function ($unit) {
-                    $show = route('admin.units.show', $unit->id);
-                    $edit = route('admin.units.edit', $unit->id);
-                    return '<a href="' . $show . '" class="text-indigo-600">View</a> | <a href="' . $edit . '" class="text-blue-600">Edit</a>';
+                    return '<div class="flex gap-2">
+                        <button type="button" onclick="editUnit(' . $unit->id . ')" class="px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
+                            <i class="fas fa-edit"></i>Edit
+                        </button>
+                        <button type="button" onclick="deleteUnit(' . $unit->id . ', this)" class="px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded bg-red-50 text-red-700 hover:bg-red-100 transition">
+                            <i class="fas fa-trash"></i>Delete
+                        </button>
+                    </div>';
                 })
                 ->rawColumns(['is_active', 'action'])
                 ->make(true);
@@ -54,7 +59,7 @@ class UnitsController extends Controller
             'url' => route('admin.units.index'),
             'table_id' => 'units_table',
             'server_side' => true,
-            'action_button' => '<a href="' . route('admin.units.create') . '" class="btn btn-sm btn-primary"><i class="fas fa-plus me-2"></i>Add Unit</a>'
+            'action_button' => ''
         ]);
     }
 
@@ -104,9 +109,9 @@ class UnitsController extends Controller
             'name' => 'required|string|unique:units,name',
             'slug' => 'string|unique:units,slug',
             'symbol' => 'nullable|string|unique:units,symbol',
-            'is_active' => 'boolean',
         ]);
 
+        $validated['is_active'] = $request->boolean('is_active');
         $unit = Unit::create($validated);
 
         return redirect()->route('admin.units.show', $unit)
@@ -133,8 +138,12 @@ class UnitsController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Unit $unit)
+    public function edit(Request $request, Unit $unit)
     {
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json($unit);
+        }
+
         return view('admin.units.edit', [
             'title' => 'Edit Unit',
             'page_title' => 'Edit Unit',
@@ -159,9 +168,9 @@ class UnitsController extends Controller
             'name' => 'required|string|unique:units,name,' . $unit->id,
             'slug' => 'string|unique:units,slug,' . $unit->id,
             'symbol' => 'nullable|string|unique:units,symbol,' . $unit->id,
-            'is_active' => 'boolean',
         ]);
 
+        $validated['is_active'] = $request->boolean('is_active');
         $unit->update($validated);
 
         return redirect()->route('admin.units.index')
@@ -171,9 +180,13 @@ class UnitsController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Unit $unit)
+    public function destroy(Request $request, Unit $unit)
     {
         $unit->delete();
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Unit deleted successfully.']);
+        }
 
         return redirect()->route('admin.units.index')
             ->with('success', 'Unit deleted successfully.');

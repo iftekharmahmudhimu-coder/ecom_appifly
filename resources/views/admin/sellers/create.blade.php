@@ -1,211 +1,99 @@
-@extends('layouts.app')
+<x-admin-layout>
+    <x-breadcrumb :items="[
+        ['label' => 'Dashboard', 'url' => route('dashboard')],
+        ['label' => 'Sellers', 'url' => route('admin.sellers.index')],
+        ['label' => 'Create'],
+    ]" />
 
-@section('title', 'Create Seller')
+    <div class="max-w-5xl">
+        <h1 class="text-3xl font-bold text-gray-900">Create Seller</h1>
+        <p class="mt-1 text-sm text-gray-600">Create a seller profile and connect it to a user account.</p>
 
-@section('content')
-<div class="container-fluid">
-    <div class="row mb-4">
-        <div class="col-md-12">
-            <h1 class="h3 mb-0">Create Seller</h1>
-        </div>
-    </div>
+        <form action="{{ route('admin.sellers.store') }}" method="POST" class="mt-6 space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            @csrf
 
-    <div class="card">
-        <div class="card-body">
-            <form action="{{ route('admin.sellers.store') }}" method="POST">
-                @csrf
-
-                <ul class="nav nav-tabs mb-3" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link active" id="general-tab" data-bs-toggle="tab" data-bs-target="#general" type="button" role="tab">General</button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="contact-tab" data-bs-toggle="tab" data-bs-target="#contact" type="button" role="tab">Contact</button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="banking-tab" data-bs-toggle="tab" data-bs-target="#banking" type="button" role="tab">Banking</button>
-                    </li>
-                </ul>
-
-                <div class="tab-content">
-                    <div class="tab-pane fade show active" id="general" role="tabpanel">
-                        <div class="mb-3">
-                            <label for="user_id" class="form-label">User <span class="text-danger">*</span></label>
-                            <select class="form-select @error('user_id') is-invalid @enderror" id="user_id" name="user_id" required>
-                                <option value="">Select User</option>
-                                @foreach($users as $user)
-                                    <option value="{{ $user->id }}" {{ old('user_id') == $user->id ? 'selected' : '' }}>
-                                        {{ $user->name }} ({{ $user->email }})
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('user_id')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="shop_name" class="form-label">Shop Name <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control @error('shop_name') is-invalid @enderror" 
-                                   id="shop_name" name="shop_name" value="{{ old('shop_name') }}" required>
-                            @error('shop_name')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="shop_description" class="form-label">Shop Description</label>
-                            <textarea class="form-control @error('shop_description') is-invalid @enderror" 
-                                      id="shop_description" name="shop_description" rows="3">{{ old('shop_description') }}</textarea>
-                            @error('shop_description')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="commission_rate" class="form-label">Commission Rate (%) <span class="text-danger">*</span></label>
-                            <input type="number" step="0.01" class="form-control @error('commission_rate') is-invalid @enderror" 
-                                   id="commission_rate" name="commission_rate" value="{{ old('commission_rate', 5) }}" required>
-                            @error('commission_rate')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="mb-3">
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="is_active" 
-                                       name="is_active" value="1" {{ old('is_active', true) ? 'checked' : '' }}>
-                                <label class="form-check-label" for="is_active">
-                                    Active
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="tab-pane fade" id="contact" role="tabpanel">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label for="contact_person" class="form-label">Contact Person</label>
-                                    <input type="text" class="form-control @error('contact_person') is-invalid @enderror" 
-                                           id="contact_person" name="contact_person" value="{{ old('contact_person') }}">
-                                    @error('contact_person')
-                                        <div class="invalid-feedback">{{ $message }}</div>
-                                    @enderror
-                                </div>
-                            </div>
-
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label for="phone" class="form-label">Phone</label>
-                                    <input type="text" class="form-control @error('phone') is-invalid @enderror" 
-                                           id="phone" name="phone" value="{{ old('phone') }}">
-                                    @error('phone')
-                                        <div class="invalid-feedback">{{ $message }}</div>
-                                    @enderror
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="email" class="form-label">Email</label>
-                            <input type="email" class="form-control @error('email') is-invalid @enderror" 
-                                   id="email" name="email" value="{{ old('email') }}">
-                            @error('email')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="address" class="form-label">Address</label>
-                            <input type="text" class="form-control @error('address') is-invalid @enderror" 
-                                   id="address" name="address" value="{{ old('address') }}">
-                            @error('address')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label for="city" class="form-label">City</label>
-                                    <input type="text" class="form-control @error('city') is-invalid @enderror" 
-                                           id="city" name="city" value="{{ old('city') }}">
-                                    @error('city')
-                                        <div class="invalid-feedback">{{ $message }}</div>
-                                    @enderror
-                                </div>
-                            </div>
-
-                            <div class="col-md-3">
-                                <div class="mb-3">
-                                    <label for="state" class="form-label">State</label>
-                                    <input type="text" class="form-control @error('state') is-invalid @enderror" 
-                                           id="state" name="state" value="{{ old('state') }}">
-                                    @error('state')
-                                        <div class="invalid-feedback">{{ $message }}</div>
-                                    @enderror
-                                </div>
-                            </div>
-
-                            <div class="col-md-3">
-                                <div class="mb-3">
-                                    <label for="postal_code" class="form-label">Postal Code</label>
-                                    <input type="text" class="form-control @error('postal_code') is-invalid @enderror" 
-                                           id="postal_code" name="postal_code" value="{{ old('postal_code') }}">
-                                    @error('postal_code')
-                                        <div class="invalid-feedback">{{ $message }}</div>
-                                    @enderror
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="country" class="form-label">Country</label>
-                            <input type="text" class="form-control @error('country') is-invalid @enderror" 
-                                   id="country" name="country" value="{{ old('country') }}">
-                            @error('country')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-
-                    <div class="tab-pane fade" id="banking" role="tabpanel">
-                        <div class="mb-3">
-                            <label for="bank_account_name" class="form-label">Account Holder Name</label>
-                            <input type="text" class="form-control @error('bank_account_name') is-invalid @enderror" 
-                                   id="bank_account_name" name="bank_account_name" value="{{ old('bank_account_name') }}">
-                            @error('bank_account_name')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="bank_name" class="form-label">Bank Name</label>
-                            <input type="text" class="form-control @error('bank_name') is-invalid @enderror" 
-                                   id="bank_name" name="bank_name" value="{{ old('bank_name') }}">
-                            @error('bank_name')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="bank_account_number" class="form-label">Account Number</label>
-                            <input type="text" class="form-control @error('bank_account_number') is-invalid @enderror" 
-                                   id="bank_account_number" name="bank_account_number" value="{{ old('bank_account_number') }}">
-                            @error('bank_account_number')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
+            <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <div class="md:col-span-2">
+                    <label for="user_id" class="mb-1 block text-sm font-semibold text-slate-700">User <span class="text-red-600">*</span></label>
+                    <select id="user_id" name="user_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                        <option value="">Select user</option>
+                        @foreach($users as $user)
+                            <option value="{{ $user->id }}" @selected(old('user_id') == $user->id)>{{ $user->name }} ({{ $user->email }})</option>
+                        @endforeach
+                    </select>
                 </div>
 
-                <div class="mb-3 mt-3">
-                    <button type="submit" class="btn btn-primary">Create Seller</button>
-                    <a href="{{ route('admin.sellers.index') }}" class="btn btn-secondary">Cancel</a>
+                <div>
+                    <label for="shop_name" class="mb-1 block text-sm font-semibold text-slate-700">Shop Name <span class="text-red-600">*</span></label>
+                    <input id="shop_name" name="shop_name" type="text" required value="{{ old('shop_name') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
                 </div>
-            </form>
-        </div>
+
+                <div>
+                    <label for="commission_rate" class="mb-1 block text-sm font-semibold text-slate-700">Commission Rate (%)</label>
+                    <input id="commission_rate" name="commission_rate" type="number" step="0.01" min="0" max="100" value="{{ old('commission_rate', 5) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                </div>
+
+                <div class="md:col-span-2">
+                    <label for="shop_description" class="mb-1 block text-sm font-semibold text-slate-700">Shop Description</label>
+                    <textarea id="shop_description" name="shop_description" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">{{ old('shop_description') }}</textarea>
+                </div>
+
+                <div>
+                    <label for="contact_person" class="mb-1 block text-sm font-semibold text-slate-700">Contact Person</label>
+                    <input id="contact_person" name="contact_person" type="text" value="{{ old('contact_person') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                </div>
+                <div>
+                    <label for="phone" class="mb-1 block text-sm font-semibold text-slate-700">Phone</label>
+                    <input id="phone" name="phone" type="text" value="{{ old('phone') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                </div>
+                <div>
+                    <label for="email" class="mb-1 block text-sm font-semibold text-slate-700">Email</label>
+                    <input id="email" name="email" type="email" value="{{ old('email') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                </div>
+                <div>
+                    <label for="address" class="mb-1 block text-sm font-semibold text-slate-700">Address</label>
+                    <input id="address" name="address" type="text" value="{{ old('address') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                </div>
+                <div>
+                    <label for="city" class="mb-1 block text-sm font-semibold text-slate-700">City</label>
+                    <input id="city" name="city" type="text" value="{{ old('city') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                </div>
+                <div>
+                    <label for="state" class="mb-1 block text-sm font-semibold text-slate-700">State</label>
+                    <input id="state" name="state" type="text" value="{{ old('state') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                </div>
+                <div>
+                    <label for="postal_code" class="mb-1 block text-sm font-semibold text-slate-700">Postal Code</label>
+                    <input id="postal_code" name="postal_code" type="text" value="{{ old('postal_code') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                </div>
+                <div>
+                    <label for="country" class="mb-1 block text-sm font-semibold text-slate-700">Country</label>
+                    <input id="country" name="country" type="text" value="{{ old('country') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                </div>
+                <div>
+                    <label for="bank_account_name" class="mb-1 block text-sm font-semibold text-slate-700">Bank Account Name</label>
+                    <input id="bank_account_name" name="bank_account_name" type="text" value="{{ old('bank_account_name') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                </div>
+                <div>
+                    <label for="bank_name" class="mb-1 block text-sm font-semibold text-slate-700">Bank Name</label>
+                    <input id="bank_name" name="bank_name" type="text" value="{{ old('bank_name') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                </div>
+                <div>
+                    <label for="bank_account_number" class="mb-1 block text-sm font-semibold text-slate-700">Bank Account Number</label>
+                    <input id="bank_account_number" name="bank_account_number" type="text" value="{{ old('bank_account_number') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                </div>
+            </div>
+
+            <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+                <input type="hidden" name="is_active" value="0">
+                <input type="checkbox" name="is_active" value="1" @checked(old('is_active', true)) class="h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                Active
+            </label>
+
+            <div class="flex gap-3 pt-2">
+                <button type="submit" class="rounded-lg bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-sky-700">Create Seller</button>
+                <a href="{{ route('admin.sellers.index') }}" class="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</a>
+            </div>
+        </form>
     </div>
-</div>
-@endsection
+</x-admin-layout>

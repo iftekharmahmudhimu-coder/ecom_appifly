@@ -41,7 +41,7 @@ class BrandsController extends Controller
                         <button type="button" onclick="editBrand(' . $brand->id . ')" class="px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
                             <i class="fas fa-edit"></i>Edit
                         </button>
-                        <button type="button" onclick="deleteBrand(' . $brand->id . ')" class="px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded bg-red-50 text-red-700 hover:bg-red-100 transition">
+                        <button type="button" onclick="deleteBrand(' . $brand->id . ', this)" class="px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded bg-red-50 text-red-700 hover:bg-red-100 transition">
                             <i class="fas fa-trash"></i>Delete
                         </button>
                     </div>';
@@ -61,7 +61,7 @@ class BrandsController extends Controller
             'url' => route('admin.brands.index'),
             'table_id' => 'brands_table',
             'server_side' => true,
-            'action_button' => '<a href="' . route('admin.brands.create') . '" class="btn btn-sm btn-primary"><i class="fas fa-plus me-2"></i>Add Brand</a>'
+            'action_button' => ''
         ]);
     }
 
@@ -112,9 +112,9 @@ class BrandsController extends Controller
             'slug' => 'string|unique:brands,slug',
             'description' => 'nullable|string',
             'image_url' => 'nullable|url',
-            'is_active' => 'boolean',
         ]);
 
+        $validated['is_active'] = $request->boolean('is_active');
         $brand = Brand::create($validated);
 
         return redirect()->route('admin.brands.show', $brand)
@@ -141,9 +141,9 @@ class BrandsController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Brand $brand)
+    public function edit(Request $request, Brand $brand)
     {
-        if (request()->ajax()) {
+        if ($request->expectsJson() || $request->ajax()) {
             return response()->json($brand);
         }
 
@@ -172,9 +172,9 @@ class BrandsController extends Controller
             'slug' => 'string|unique:brands,slug,' . $brand->id,
             'description' => 'nullable|string',
             'image_url' => 'nullable|url',
-            'is_active' => 'boolean',
         ]);
 
+        $validated['is_active'] = $request->boolean('is_active');
         $brand->update($validated);
 
         return redirect()->route('admin.brands.index')
@@ -184,19 +184,19 @@ class BrandsController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Brand $brand)
+    public function destroy(Request $request, Brand $brand)
     {
         try {
             $brand->delete();
 
-            if (request()->ajax()) {
+            if ($request->expectsJson() || $request->ajax()) {
                 return response()->json(['success' => true, 'message' => 'Brand deleted successfully.']);
             }
 
             return redirect()->route('admin.brands.index')
                 ->with('success', 'Brand deleted successfully.');
         } catch (\Throwable $e) {
-            if (request()->ajax()) {
+            if ($request->expectsJson() || $request->ajax()) {
                 return response()->json(['success' => false, 'message' => 'Failed to delete brand.'], 500);
             }
 

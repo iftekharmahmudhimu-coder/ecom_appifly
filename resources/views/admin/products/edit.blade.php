@@ -1,270 +1,174 @@
-@extends('layouts.app')
+<x-admin-layout>
+    <x-breadcrumb :items="[
+        ['label' => 'Dashboard', 'url' => route('dashboard')],
+        ['label' => 'Products', 'url' => route('admin.products.index')],
+        ['label' => 'Edit'],
+    ]" />
 
-@section('title', 'Edit Product')
+    <div class="max-w-6xl">
+        <h1 class="text-3xl font-bold text-gray-900">Edit Product</h1>
+        <p class="mt-1 text-sm text-gray-600">Update product details, pricing and inventory.</p>
 
-@section('content')
-<div class="container-fluid">
-    <div class="row mb-4">
-        <div class="col-md-12">
-            <h1 class="h3 mb-0">Edit Product</h1>
-        </div>
+        <form action="{{ route('admin.products.update', $product) }}" method="POST" class="mt-6 space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            @csrf
+            @method('PUT')
+
+            <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <div>
+                    <label for="name" class="mb-1 block text-sm font-semibold text-slate-700">Product Name <span class="text-red-600">*</span></label>
+                    <input id="name" name="name" type="text" required value="{{ old('name', $product->name) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                </div>
+                <div>
+                    <label for="sku" class="mb-1 block text-sm font-semibold text-slate-700">SKU <span class="text-red-600">*</span></label>
+                    <input id="sku" name="sku" type="text" required value="{{ old('sku', $product->sku) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                </div>
+            </div>
+
+            <div>
+                <label for="description" class="mb-1 block text-sm font-semibold text-slate-700">Description</label>
+                <textarea id="description" name="description" rows="4" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">{{ old('description', $product->description) }}</textarea>
+            </div>
+
+            <div class="grid grid-cols-1 gap-5 md:grid-cols-4">
+                <div>
+                    <label for="category_id" class="mb-1 block text-sm font-semibold text-slate-700">Category</label>
+                    <select id="category_id" name="category_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                        <option value="">Select category</option>
+                        @foreach($categories as $category)
+                            <option value="{{ $category->id }}" @selected(old('category_id', $product->category_id) == $category->id)>{{ $category->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="sub_category_id" class="mb-1 block text-sm font-semibold text-slate-700">Sub Category</label>
+                    <select id="sub_category_id" name="sub_category_id" data-selected="{{ old('sub_category_id', $product->sub_category_id) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                        <option value="">Select sub category</option>
+                        @foreach($sub_categories as $sub_category)
+                            <option value="{{ $sub_category->id }}" @selected(old('sub_category_id', $product->sub_category_id) == $sub_category->id)>{{ $sub_category->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="brand_id" class="mb-1 block text-sm font-semibold text-slate-700">Brand</label>
+                    <select id="brand_id" name="brand_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                        <option value="">Select brand</option>
+                        @foreach($brands as $brand)
+                            <option value="{{ $brand->id }}" @selected(old('brand_id', $product->brand_id) == $brand->id)>{{ $brand->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="seller_id" class="mb-1 block text-sm font-semibold text-slate-700">Seller</label>
+                    <select id="seller_id" name="seller_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                        <option value="">Select seller</option>
+                        @foreach($sellers as $seller)
+                            <option value="{{ $seller->id }}" @selected(old('seller_id', $product->seller_id) == $seller->id)>{{ $seller->shop_name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="color_id" class="mb-1 block text-sm font-semibold text-slate-700">Color</label>
+                    <select id="color_id" name="color_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                        <option value="">Select color</option>
+                        @foreach($colors as $color)
+                            <option value="{{ $color->id }}" @selected(old('color_id', $product->color_id) == $color->id)>{{ $color->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="size_id" class="mb-1 block text-sm font-semibold text-slate-700">Size</label>
+                    <select id="size_id" name="size_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                        <option value="">Select size</option>
+                        @foreach($sizes as $size)
+                            <option value="{{ $size->id }}" @selected(old('size_id', $product->size_id) == $size->id)>{{ $size->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="unit_id" class="mb-1 block text-sm font-semibold text-slate-700">Unit</label>
+                    <select id="unit_id" name="unit_id" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                        <option value="">Select unit</option>
+                        @foreach($units as $unit)
+                            <option value="{{ $unit->id }}" @selected(old('unit_id', $product->unit_id) == $unit->id)>{{ $unit->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="quantity" class="mb-1 block text-sm font-semibold text-slate-700">Quantity <span class="text-red-600">*</span></label>
+                    <input id="quantity" name="quantity" type="number" min="0" required value="{{ old('quantity', $product->quantity) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+                <div>
+                    <label for="price" class="mb-1 block text-sm font-semibold text-slate-700">Price <span class="text-red-600">*</span></label>
+                    <input id="price" name="price" type="number" step="0.01" min="0" required value="{{ old('price', $product->price) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                </div>
+                <div>
+                    <label for="cost_price" class="mb-1 block text-sm font-semibold text-slate-700">Cost Price <span class="text-red-600">*</span></label>
+                    <input id="cost_price" name="cost_price" type="number" step="0.01" min="0" required value="{{ old('cost_price', $product->cost_price) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                </div>
+                <div>
+                    <label for="profit_margin" class="mb-1 block text-sm font-semibold text-slate-700">Profit Margin</label>
+                    <input id="profit_margin" type="text" readonly class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                </div>
+            </div>
+
+            <div>
+                <label for="image_url" class="mb-1 block text-sm font-semibold text-slate-700">Image URL</label>
+                <input id="image_url" name="image_url" type="url" value="{{ old('image_url', $product->image_url) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+            </div>
+
+            <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+                <input type="hidden" name="is_active" value="0">
+                <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $product->is_active)) class="h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                Active
+            </label>
+
+            <div class="flex gap-3 pt-2">
+                <button type="submit" class="rounded-lg bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-sky-700">Update Product</button>
+                <a href="{{ route('admin.products.index') }}" class="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</a>
+            </div>
+        </form>
     </div>
+</x-admin-layout>
 
-    <div class="card">
-        <div class="card-body">
-            <form action="{{ route('admin.products.update', $product) }}" method="POST">
-                @csrf
-                @method('PUT')
-
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <label for="name" class="form-label">Product Name <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control @error('name') is-invalid @enderror" 
-                                   id="name" name="name" value="{{ old('name', $product->name) }}" required>
-                            @error('name')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <label for="sku" class="form-label">SKU <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control @error('sku') is-invalid @enderror" 
-                                   id="sku" name="sku" value="{{ old('sku', $product->sku) }}" required>
-                            @error('sku')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label for="description" class="form-label">Description</label>
-                    <textarea class="form-control @error('description') is-invalid @enderror" 
-                              id="description" name="description" rows="4">{{ old('description', $product->description) }}</textarea>
-                    @error('description')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <div class="row">
-                    <div class="col-md-3">
-                        <div class="mb-3">
-                            <label for="category_id" class="form-label">Category</label>
-                            <select class="form-select @error('category_id') is-invalid @enderror" id="category_id" name="category_id">
-                                <option value="">Select Category</option>
-                                @foreach($categories as $category)
-                                    <option value="{{ $category->id }}" {{ old('category_id', $product->category_id) == $category->id ? 'selected' : '' }}>
-                                        {{ $category->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('category_id')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-
-                    <div class="col-md-3">
-                        <div class="mb-3">
-                            <label for="sub_category_id" class="form-label">Sub Category</label>
-                            <select class="form-select @error('sub_category_id') is-invalid @enderror" id="sub_category_id" name="sub_category_id">
-                                <option value="">Select Sub Category</option>
-                                @foreach($sub_categories as $sub_category)
-                                    <option value="{{ $sub_category->id }}" {{ old('sub_category_id', $product->sub_category_id) == $sub_category->id ? 'selected' : '' }}>
-                                        {{ $sub_category->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('sub_category_id')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-
-                    <div class="col-md-3">
-                        <div class="mb-3">
-                            <label for="brand_id" class="form-label">Brand</label>
-                            <select class="form-select @error('brand_id') is-invalid @enderror" id="brand_id" name="brand_id">
-                                <option value="">Select Brand</option>
-                                @foreach($brands as $brand)
-                                    <option value="{{ $brand->id }}" {{ old('brand_id', $product->brand_id) == $brand->id ? 'selected' : '' }}>
-                                        {{ $brand->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('brand_id')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-
-                    <div class="col-md-3">
-                        <div class="mb-3">
-                            <label for="seller_id" class="form-label">Seller</label>
-                            <select class="form-select @error('seller_id') is-invalid @enderror" id="seller_id" name="seller_id">
-                                <option value="">Select Seller</option>
-                                @foreach($sellers as $seller)
-                                    <option value="{{ $seller->id }}" {{ old('seller_id', $product->seller_id) == $seller->id ? 'selected' : '' }}>
-                                        {{ $seller->shop_name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('seller_id')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row">
-                    <div class="col-md-3">
-                        <div class="mb-3">
-                            <label for="color_id" class="form-label">Color</label>
-                            <select class="form-select @error('color_id') is-invalid @enderror" id="color_id" name="color_id">
-                                <option value="">Select Color</option>
-                                @foreach($colors as $color)
-                                    <option value="{{ $color->id }}" {{ old('color_id', $product->color_id) == $color->id ? 'selected' : '' }}>
-                                        {{ $color->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('color_id')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-
-                    <div class="col-md-3">
-                        <div class="mb-3">
-                            <label for="size_id" class="form-label">Size</label>
-                            <select class="form-select @error('size_id') is-invalid @enderror" id="size_id" name="size_id">
-                                <option value="">Select Size</option>
-                                @foreach($sizes as $size)
-                                    <option value="{{ $size->id }}" {{ old('size_id', $product->size_id) == $size->id ? 'selected' : '' }}>
-                                        {{ $size->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('size_id')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-
-                    <div class="col-md-3">
-                        <div class="mb-3">
-                            <label for="unit_id" class="form-label">Unit</label>
-                            <select class="form-select @error('unit_id') is-invalid @enderror" id="unit_id" name="unit_id">
-                                <option value="">Select Unit</option>
-                                @foreach($units as $unit)
-                                    <option value="{{ $unit->id }}" {{ old('unit_id', $product->unit_id) == $unit->id ? 'selected' : '' }}>
-                                        {{ $unit->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('unit_id')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-
-                    <div class="col-md-3">
-                        <div class="mb-3">
-                            <label for="quantity" class="form-label">Quantity <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control @error('quantity') is-invalid @enderror" 
-                                   id="quantity" name="quantity" value="{{ old('quantity', $product->quantity) }}" required>
-                            @error('quantity')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row">
-                    <div class="col-md-4">
-                        <div class="mb-3">
-                            <label for="price" class="form-label">Price <span class="text-danger">*</span></label>
-                            <input type="number" step="0.01" class="form-control @error('price') is-invalid @enderror" 
-                                   id="price" name="price" value="{{ old('price', $product->price) }}" required>
-                            @error('price')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-
-                    <div class="col-md-4">
-                        <div class="mb-3">
-                            <label for="cost_price" class="form-label">Cost Price <span class="text-danger">*</span></label>
-                            <input type="number" step="0.01" class="form-control @error('cost_price') is-invalid @enderror" 
-                                   id="cost_price" name="cost_price" value="{{ old('cost_price', $product->cost_price) }}" required>
-                            @error('cost_price')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-
-                    <div class="col-md-4">
-                        <div class="mb-3">
-                            <label class="form-label">Profit Margin</label>
-                            <input type="text" class="form-control" id="profit_margin" readonly value="{{ $product->profit_margin }}%">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label for="image_url" class="form-label">Image URL</label>
-                    <input type="url" class="form-control @error('image_url') is-invalid @enderror" 
-                           id="image_url" name="image_url" value="{{ old('image_url', $product->image_url) }}">
-                    @error('image_url')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <div class="mb-3">
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="is_active" 
-                               name="is_active" value="1" {{ old('is_active', $product->is_active) ? 'checked' : '' }}>
-                        <label class="form-check-label" for="is_active">
-                            Active
-                        </label>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <button type="submit" class="btn btn-primary">Update Product</button>
-                    <a href="{{ route('admin.products.index') }}" class="btn btn-secondary">Cancel</a>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
+@push('scripts')
 <script>
-$('#category_id').on('change', function() {
-    let categoryId = $(this).val();
-    if(categoryId) {
-        $.get('/admin/products/sub-categories?category_id=' + categoryId, function(data) {
-            let html = '<option value="">Select Sub Category</option>';
-            $.each(data, function(key, val) {
-                html += '<option value="' + val.id + '">' + val.name + '</option>';
-            });
-            $('#sub_category_id').html(html);
-        });
-    } else {
-        $('#sub_category_id').html('<option value="">Select Sub Category</option>');
-    }
-});
+$(function () {
+    function loadSubCategories(categoryId, selectedId = '') {
+        const $sub = $('#sub_category_id');
+        $sub.html('<option value="">Select sub category</option>');
 
-$('#price, #cost_price').on('keyup', function() {
-    let price = parseFloat($('#price').val()) || 0;
-    let costPrice = parseFloat($('#cost_price').val()) || 0;
-    if(costPrice > 0) {
-        let margin = ((price - costPrice) / costPrice * 100).toFixed(2);
+        if (!categoryId) {
+            return;
+        }
+
+        $.get('{{ route('admin.products.get_sub_categories') }}', { category_id: categoryId }, function (data) {
+            data.forEach(function (item) {
+                const selected = String(selectedId) === String(item.id) ? ' selected' : '';
+                $sub.append('<option value="' + item.id + '"' + selected + '>' + item.name + '</option>');
+            });
+        });
+    }
+
+    $('#category_id').on('change', function () {
+        loadSubCategories($(this).val());
+    });
+
+    function calculateMargin() {
+        const price = parseFloat($('#price').val()) || 0;
+        const cost = parseFloat($('#cost_price').val()) || 0;
+        if (cost <= 0) {
+            $('#profit_margin').val('0%');
+            return;
+        }
+        const margin = ((price - cost) / cost * 100).toFixed(2);
         $('#profit_margin').val(margin + '%');
     }
+
+    $('#price, #cost_price').on('input', calculateMargin);
+    calculateMargin();
 });
 </script>
-@endsection
+@endpush

@@ -4,8 +4,6 @@
         collect($breadcrumb ?? [])->map(fn($item) => ['label' => $item['title'] ?? $item, 'url' => $item['url'] ?? null])->toArray()
     )" />
 
-    <x-alert />
-
     <div class="mb-8 flex items-center justify-between">
         <div>
             <h1 class="text-3xl font-bold text-gray-900">{{ $page_title ?? $title }}</h1>
@@ -80,7 +78,12 @@ window.editColor = function(colorId) {
     const form = modal.find('form');
     const updateRouteBase = modal.data('updateRouteBase');
     
-    fetch(updateRouteBase + '/' + colorId + '/edit')
+    fetch(updateRouteBase + '/' + colorId + '/edit', {
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+        }
+    })
         .then(response => {
             if (!response.ok) throw new Error('Failed to fetch color data');
             return response.json();
@@ -111,12 +114,12 @@ window.editColor = function(colorId) {
 };
 
 // Delete function - defined globally and outside ready
-window.deleteColor = function(colorId) {
+window.deleteColor = function(colorId, btn = null) {
     if (!confirm('Are you sure you want to delete this color? This action cannot be undone.')) {
         return;
     }
 
-    const $deleteBtn = $(event.target).closest('button');
+    const $deleteBtn = btn ? $(btn) : $();
     $deleteBtn.prop('disabled', true);
 
     const modal = $('[data-modal-edit="color-modal"]');
@@ -126,6 +129,7 @@ window.deleteColor = function(colorId) {
         method: 'DELETE',
         headers: {
             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+            'X-Requested-With': 'XMLHttpRequest',
             'Content-Type': 'application/json',
             'Accept': 'application/json'
         }

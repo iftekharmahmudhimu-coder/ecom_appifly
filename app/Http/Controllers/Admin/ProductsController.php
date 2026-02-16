@@ -32,7 +32,7 @@ class ProductsController extends Controller
             ['data' => 'sku', 'name' => 'sku'],
             ['data' => 'price', 'name' => 'price'],
             ['data' => 'quantity', 'name' => 'quantity'],
-            ['data' => 'status', 'name' => 'status'],
+            ['data' => 'status', 'name' => 'is_active', 'orderable' => false, 'searchable' => false],
             ['data' => 'created_at', 'name' => 'created_at'],
             ['data' => 'action', 'name' => 'action', 'orderable' => false, 'searchable' => false],
         ];
@@ -50,7 +50,7 @@ class ProductsController extends Controller
      */
     public function get_data()
     {
-        $products = Product::with(['category', 'sub_category', 'brand', 'color', 'size', 'unit'])
+        $products = Product::with(['category', 'sub_category', 'brand', 'color', 'size', 'unit', 'seller'])
             ->latest();
 
         return DataTables::of($products)
@@ -87,10 +87,11 @@ class ProductsController extends Controller
                 return $product->created_at->format('M d, Y');
             })
             ->addColumn('action', function (Product $product) {
-                $view_btn = '<a href="' . route('admin.products.show', $product) . '" class="text-blue-600 hover:text-blue-900 font-medium text-sm">View</a>';
-                $edit_btn = '<a href="' . route('admin.products.edit', $product) . '" class="text-indigo-600 hover:text-indigo-900 font-medium text-sm ml-3">Edit</a>';
-                $delete_btn = '<button type="button" onclick="deleteProduct(' . $product->id . ')" class="text-red-600 hover:text-red-900 font-medium text-sm ml-3">Delete</button>';
-                return $view_btn . $edit_btn . $delete_btn;
+                return '<div class="flex items-center gap-2">
+                    <a href="' . route('admin.products.show', $product) . '" class="text-sky-600 hover:text-sky-900 font-medium text-sm">View</a>
+                    <a href="' . route('admin.products.edit', $product) . '" class="text-indigo-600 hover:text-indigo-900 font-medium text-sm">Edit</a>
+                    <button type="button" onclick="deleteProduct(' . $product->id . ')" class="text-red-600 hover:text-red-900 font-medium text-sm">Delete</button>
+                </div>';
             })
             ->rawColumns(['name', 'sku', 'quantity', 'status', 'action'])
             ->make(true);
@@ -130,11 +131,11 @@ class ProductsController extends Controller
             'size_id' => ['nullable', 'exists:sizes,id'],
             'unit_id' => ['nullable', 'exists:units,id'],
             'seller_id' => ['nullable', 'exists:sellers,id'],
-            'is_active' => ['boolean'],
             'image_url' => ['nullable', 'url'],
         ]);
 
         try {
+            $validated['is_active'] = $request->boolean('is_active');
             Product::create($validated);
             return redirect()->route('admin.products.index')
                 ->with('success', 'Product created successfully');
@@ -201,11 +202,11 @@ class ProductsController extends Controller
             'size_id' => ['nullable', 'exists:sizes,id'],
             'unit_id' => ['nullable', 'exists:units,id'],
             'seller_id' => ['nullable', 'exists:sellers,id'],
-            'is_active' => ['boolean'],
             'image_url' => ['nullable', 'url'],
         ]);
 
         try {
+            $validated['is_active'] = $request->boolean('is_active');
             $product->update($validated);
             return redirect()->route('admin.products.show', $product)
                 ->with('success', 'Product updated successfully');
@@ -223,9 +224,24 @@ class ProductsController extends Controller
     {
         try {
             $product->delete();
+
+            if (request()->expectsJson() || request()->ajax()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Product deleted successfully',
+                ]);
+            }
+
             return redirect()->route('admin.products.index')
                 ->with('success', 'Product deleted successfully');
         } catch (\Exception $e) {
+            if (request()->expectsJson() || request()->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Failed to delete product: ' . $e->getMessage(),
+                ], 500);
+            }
+
             return back()
                 ->with('error', 'Failed to delete product: ' . $e->getMessage());
         }

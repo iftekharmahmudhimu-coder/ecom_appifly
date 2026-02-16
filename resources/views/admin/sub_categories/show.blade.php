@@ -1,61 +1,50 @@
-@extends('layouts.app')
+<x-admin-layout>
+    <x-breadcrumb :items="[
+        ['label' => 'Dashboard', 'url' => route('dashboard')],
+        ['label' => 'Sub Categories', 'url' => route('admin.sub_categories.index')],
+        ['label' => $sub_category->name],
+    ]" />
 
-@section('title', $sub_category->name . ' - Sub Category')
-
-@section('content')
-<div class="container-fluid">
-    <div class="row mb-4">
-        <div class="col-md-8">
-            <h1 class="h3 mb-0">{{ $sub_category->name }}</h1>
+    <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">{{ $sub_category->name }}</h1>
+            <p class="mt-1 text-sm text-gray-600">Sub category details and metadata.</p>
         </div>
-        <div class="col-md-4 text-end">
-            <a href="{{ route('admin.sub_categories.edit', $sub_category) }}" class="btn btn-warning btn-sm">
-                <i class="fas fa-edit"></i> Edit
-            </a>
-            <a href="{{ route('admin.sub_categories.index') }}" class="btn btn-secondary btn-sm">
-                <i class="fas fa-arrow-left"></i> Back
-            </a>
+        <div class="flex gap-3">
+            <a href="{{ route('admin.sub_categories.edit', $sub_category) }}" class="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600">Edit</a>
+            <a href="{{ route('admin.sub_categories.index') }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Back</a>
         </div>
     </div>
 
-    <div class="card">
-        <div class="card-body">
-            <div class="row">
-                <div class="col-md-6">
-                    <h5>Sub Category Information</h5>
-                    <table class="table table-sm">
-                        <tr>
-                            <th>Name:</th>
-                            <td>{{ $sub_category->name }}</td>
-                        </tr>
-                        <tr>
-                            <th>Category:</th>
-                            <td>{{ $sub_category->category?->name }}</td>
-                        </tr>
-                        <tr>
-                            <th>Slug:</th>
-                            <td>{{ $sub_category->slug }}</td>
-                        </tr>
-                        <tr>
-                            <th>Status:</th>
-                            <td>
-                                <span class="badge {{ $sub_category->is_active ? 'bg-success' : 'bg-danger' }}">
-                                    {{ $sub_category->is_active ? 'Active' : 'Inactive' }}
-                                </span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <th>Created:</th>
-                            <td>{{ $sub_category->created_at->format('M d, Y H:i') }}</td>
-                        </tr>
-                        <tr>
-                            <th>Updated:</th>
-                            <td>{{ $sub_category->updated_at->format('M d, Y H:i') }}</td>
-                        </tr>
-                    </table>
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-semibold text-slate-900">Details</h2>
+            <dl class="mt-4 space-y-3 text-sm">
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Name</dt><dd class="font-medium text-slate-900">{{ $sub_category->name }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Category</dt><dd class="font-medium text-slate-900">{{ $sub_category->category?->name ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Slug</dt><dd class="font-medium text-slate-900">{{ $sub_category->slug }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Status</dt><dd>
+                    <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $sub_category->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
+                        {{ $sub_category->is_active ? 'Active' : 'Inactive' }}
+                    </span>
+                </dd></div>
+            </dl>
+
+            @if($sub_category->description)
+                <div class="mt-4 border-t border-slate-100 pt-4">
+                    <h3 class="text-sm font-semibold text-slate-700">Description</h3>
+                    <p class="mt-2 text-sm text-slate-700">{{ $sub_category->description }}</p>
                 </div>
-            </div>
+            @endif
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-semibold text-slate-900">Meta</h2>
+            <dl class="mt-4 space-y-3 text-sm">
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Created</dt><dd class="font-medium text-slate-900">{{ $sub_category->created_at->format('M d, Y H:i') }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Updated</dt><dd class="font-medium text-slate-900">{{ $sub_category->updated_at->format('M d, Y H:i') }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Products</dt><dd class="font-medium text-slate-900">{{ $products->total() }}</dd></div>
+            </dl>
         </div>
     </div>
-</div>
-@endsection
+</x-admin-layout>

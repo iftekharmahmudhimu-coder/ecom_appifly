@@ -16,6 +16,14 @@ class SubCategoriesController extends Controller
     public function index()
     {
         $categories = Category::active()->get();
+        $columns = [
+            ['data' => 'DT_RowIndex', 'name' => 'DT_RowIndex', 'th' => '#', 'orderable' => false, 'searchable' => false],
+            ['data' => 'name', 'name' => 'name', 'th' => 'Name'],
+            ['data' => 'category', 'name' => 'category.name', 'th' => 'Category'],
+            ['data' => 'is_active', 'name' => 'is_active', 'th' => 'Status'],
+            ['data' => 'created_at', 'name' => 'created_at', 'th' => 'Created'],
+            ['data' => 'action', 'name' => 'action', 'th' => 'Actions', 'orderable' => false, 'searchable' => false],
+        ];
 
         if (request()->ajax()) {
             $query = SubCategory::with('category')->select('sub_categories.*');
@@ -23,7 +31,7 @@ class SubCategoriesController extends Controller
             return DataTables::of($query)
                 ->addIndexColumn()
                 ->addColumn('category', function ($sub) {
-                    return $sub->category?->name ?? '—';
+                    return $sub->category?->name ?? '-';
                 })
                 ->addColumn('is_active', function ($sub) {
                     return $sub->is_active ? '<span class="text-green-600">Active</span>' : '<span class="text-red-600">Inactive</span>';
@@ -44,8 +52,9 @@ class SubCategoriesController extends Controller
             'title' => 'Sub Categories',
             'url' => route('admin.sub_categories.index'),
             'table_id' => 'sub_categories_table',
+            'columns' => $columns,
             'server_side' => true,
-            'action_button' => '<a href("' . route('admin.sub_categories.create') . '" class="btn btn-sm btn-primary"><i class="fas fa-plus me-2"></i>Add Sub Category</a>',
+            'action_button' => '<a href="' . route('admin.sub_categories.create') . '" class="btn btn-sm btn-primary"><i class="fas fa-plus me-2"></i>Add Sub Category</a>',
             'categories' => $categories,
         ]);
     }
@@ -94,9 +103,9 @@ class SubCategoriesController extends Controller
             'slug' => 'string',
             'description' => 'nullable|string',
             'image_url' => 'nullable|url',
-            'is_active' => 'boolean',
         ]);
 
+        $validated['is_active'] = $request->boolean('is_active');
         SubCategory::create($validated);
 
         return redirect()->route('admin.sub_categories.index')
@@ -134,9 +143,9 @@ class SubCategoriesController extends Controller
             'slug' => 'string',
             'description' => 'nullable|string',
             'image_url' => 'nullable|url',
-            'is_active' => 'boolean',
         ]);
 
+        $validated['is_active'] = $request->boolean('is_active');
         $sub_category->update($validated);
 
         return redirect()->route('admin.sub_categories.show', $sub_category)
@@ -149,6 +158,13 @@ class SubCategoriesController extends Controller
     public function destroy(SubCategory $sub_category)
     {
         $sub_category->delete();
+
+        if (request()->expectsJson() || request()->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Sub Category deleted successfully.',
+            ]);
+        }
 
         return redirect()->route('admin.sub_categories.index')
             ->with('success', 'Sub Category deleted successfully.');

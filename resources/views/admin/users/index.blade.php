@@ -19,7 +19,7 @@
     <!-- Users Table -->
     <x-admin-datatable title="All Users" id="usersTable"
         data-url="{{ route('admin.users.index') }}"
-        data-columns='[{"data":"name"},{"data":"email"},{"data":"roles","orderable":false,"searchable":false},{"data":"status","orderable":false,"searchable":false},{"data":"created_at"},{"data":"action","orderable":false,"searchable":false}]'
+        :data-columns="json_encode($columns)"
         data-order='[[4,"desc"]]'
     >
         <thead class="bg-gray-50">
@@ -40,20 +40,32 @@
     <script>
         function deleteUser(id) {
             if (confirm('Are you sure you want to delete this user?')) {
-                const form = document.createElement('form');
-                form.method = 'POST';
-                form.action = `/admin/users/${id}`;
-                form.innerHTML = `
-                    @csrf
-                    @method('DELETE')
-                `;
-                document.body.appendChild(form);
-                form.submit();
+                fetch(`/admin/users/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name=\"csrf-token\"]').getAttribute('content'),
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    }
+                }).then(async (response) => {
+                    const data = await response.json();
+                    if (!response.ok || !data.success) {
+                        throw new Error(data.message || 'Failed to delete user');
+                    }
+
+                    const table = window.jQuery && window.jQuery.fn.DataTable.isDataTable('#usersTable')
+                        ? window.jQuery('#usersTable').DataTable()
+                        : null;
+
+                    if (table) {
+                        table.ajax.reload(null, false);
+                    } else {
+                        location.reload();
+                    }
+                }).catch((error) => {
+                    alert(error.message);
+                });
             }
         }
     </script>
-@endpush
-        }
-    }
-</script>
 @endpush

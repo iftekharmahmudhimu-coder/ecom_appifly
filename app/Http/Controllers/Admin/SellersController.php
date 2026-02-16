@@ -20,17 +20,26 @@ class SellersController extends Controller
         }
 
         $columns = [
-            ['data' => 'user_name', 'name' => 'user_name', 'th' => 'User'],
+            ['data' => 'DT_RowIndex', 'name' => 'DT_RowIndex', 'th' => '#', 'orderable' => false, 'searchable' => false],
+            ['data' => 'user_name', 'name' => 'user_name', 'th' => 'User', 'orderable' => false, 'searchable' => false],
             ['data' => 'shop_name', 'name' => 'shop_name', 'th' => 'Shop Name'],
-            ['data' => 'status', 'name' => 'status', 'th' => 'Status'],
+            ['data' => 'status', 'name' => 'status', 'th' => 'Status', 'orderable' => false, 'searchable' => false],
+            ['data' => 'created_at', 'name' => 'created_at', 'th' => 'Created'],
             ['data' => 'action', 'name' => 'action', 'orderable' => false, 'searchable' => false, 'th' => 'Action'],
         ];
 
         return view('admin.sellers.index', [
+            'title' => 'Sellers',
+            'page_title' => 'Sellers Management',
+            'breadcrumb' => [
+                ['title' => 'Users'],
+                ['title' => 'Sellers'],
+            ],
             'columns' => $columns,
             'url' => route('admin.sellers.index'),
             'table_id' => 'sellers_table',
             'server_side' => true,
+            'action_button' => '<a href="' . route('admin.sellers.create') . '" class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium">Add Seller</a>',
         ]);
     }
 
@@ -39,34 +48,34 @@ class SellersController extends Controller
      */
     public function get_data(Request $request)
     {
-        if ($request->ajax()) {
-            $sellers = Seller::with('user')->select('sellers.*');
+        $sellers = Seller::with('user')->select('sellers.*')->latest();
 
-            return DataTables::of($sellers)
-                ->addColumn('action', function ($seller) {
-                    return '
-                        <a href="' . route('admin.sellers.show', $seller) . '" class="btn btn-sm btn-info">
-                            <i class="fas fa-eye"></i> View
-                        </a>
-                        <a href="' . route('admin.sellers.edit', $seller) . '" class="btn btn-sm btn-warning">
-                            <i class="fas fa-edit"></i> Edit
-                        </a>
-                        <button class="btn btn-sm btn-danger delete-btn" data-id="' . $seller->id . '">
-                            <i class="fas fa-trash"></i> Delete
-                        </button>
-                    ';
-                })
-                ->addColumn('status', function ($seller) {
-                    $badge = $seller->is_active ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-danger">Inactive</span>';
-                    $verified = $seller->is_verified ? '<span class="badge bg-info">Verified</span>' : '<span class="badge bg-warning">Unverified</span>';
-                    return $badge . ' ' . $verified;
-                })
-                ->addColumn('user_name', function ($seller) {
-                    return $seller->user?->name ?? 'N/A';
-                })
-                ->rawColumns(['action', 'status'])
-                ->make(true);
-        }
+        return DataTables::of($sellers)
+            ->addIndexColumn()
+            ->addColumn('action', function ($seller) {
+                return '<div class="flex items-center gap-2">
+                    <a href="' . route('admin.sellers.show', $seller) . '" class="text-sky-600 hover:text-sky-900 text-sm font-medium">View</a>
+                    <a href="' . route('admin.sellers.edit', $seller) . '" class="text-indigo-600 hover:text-indigo-900 text-sm font-medium">Edit</a>
+                    <button type="button" onclick="deleteSeller(' . $seller->id . ')" class="text-red-600 hover:text-red-900 text-sm font-medium">Delete</button>
+                </div>';
+            })
+            ->addColumn('status', function ($seller) {
+                $active = $seller->is_active
+                    ? '<span class="px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">Active</span>'
+                    : '<span class="px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">Inactive</span>';
+                $verified = $seller->is_verified
+                    ? '<span class="px-2 py-1 rounded-full text-xs font-medium bg-sky-100 text-sky-800">Verified</span>'
+                    : '<span class="px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">Unverified</span>';
+                return $active . ' ' . $verified;
+            })
+            ->addColumn('user_name', function ($seller) {
+                return $seller->user?->name ?? 'N/A';
+            })
+            ->addColumn('created_at', function ($seller) {
+                return $seller->created_at?->format('M d, Y');
+            })
+            ->rawColumns(['action', 'status'])
+            ->make(true);
     }
 
     /**
@@ -100,8 +109,9 @@ class SellersController extends Controller
             'bank_name' => 'nullable|string|max:255',
             'commission_rate' => 'nullable|numeric|min:0|max:100',
             'logo_url' => 'nullable|string',
-            'is_active' => 'boolean',
         ]);
+
+        $validated['is_active'] = $request->boolean('is_active');
 
         Seller::create($validated);
 
@@ -146,9 +156,10 @@ class SellersController extends Controller
             'bank_name' => 'nullable|string|max:255',
             'commission_rate' => 'nullable|numeric|min:0|max:100',
             'logo_url' => 'nullable|string',
-            'is_verified' => 'boolean',
-            'is_active' => 'boolean',
         ]);
+
+        $validated['is_verified'] = $request->boolean('is_verified');
+        $validated['is_active'] = $request->boolean('is_active');
 
         $seller->update($validated);
 
@@ -162,6 +173,10 @@ class SellersController extends Controller
     {
         $seller->delete();
 
-        return response()->json(['message' => 'Seller deleted successfully.']);
+        if (request()->expectsJson() || request()->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Seller deleted successfully.']);
+        }
+
+        return redirect()->route('admin.sellers.index')->with('success', 'Seller deleted successfully.');
     }
 }

@@ -1,60 +1,57 @@
-@extends('layouts.app')
+<x-admin-layout>
+    <x-breadcrumb :items="[
+        ['label' => 'Dashboard', 'url' => route('dashboard')],
+        ['label' => 'Sub Categories', 'url' => route('admin.sub_categories.index')],
+        ['label' => 'Create'],
+    ]" />
 
-@section('title', 'Create Sub Category')
+    <div class="max-w-3xl">
+        <h1 class="text-3xl font-bold text-gray-900">Create Sub Category</h1>
+        <p class="mt-1 text-sm text-gray-600">Create a sub category and assign it to a category.</p>
 
-@section('content')
-<div class="container-fluid">
-    <div class="row mb-4">
-        <div class="col-md-12">
-            <h1 class="h3 mb-0">Create Sub Category</h1>
-        </div>
+        <form method="POST" action="{{ route('admin.sub_categories.store') }}" class="mt-6 space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            @csrf
+
+            <div>
+                <label for="category_id" class="mb-1 block text-sm font-semibold text-slate-700">Category <span class="text-red-600">*</span></label>
+                <select id="category_id" name="category_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                    <option value="">Select category</option>
+                    @foreach($categories as $category)
+                        <option value="{{ $category->id }}" @selected(old('category_id') == $category->id)>{{ $category->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label for="name" class="mb-1 block text-sm font-semibold text-slate-700">Sub Category Name <span class="text-red-600">*</span></label>
+                <input id="name" name="name" type="text" required value="{{ old('name') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+            </div>
+
+            <div>
+                <label for="slug" class="mb-1 block text-sm font-semibold text-slate-700">Slug</label>
+                <input id="slug" name="slug" type="text" value="{{ old('slug') }}" placeholder="optional-auto-generated" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+            </div>
+
+            <div>
+                <label for="description" class="mb-1 block text-sm font-semibold text-slate-700">Description</label>
+                <textarea id="description" name="description" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">{{ old('description') }}</textarea>
+            </div>
+
+            <div>
+                <label for="image_url" class="mb-1 block text-sm font-semibold text-slate-700">Image URL</label>
+                <input id="image_url" name="image_url" type="url" value="{{ old('image_url') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+            </div>
+
+            <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+                <input type="hidden" name="is_active" value="0">
+                <input type="checkbox" name="is_active" value="1" @checked(old('is_active', true)) class="h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                Active
+            </label>
+
+            <div class="flex gap-3 pt-2">
+                <button type="submit" class="rounded-lg bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-sky-700">Create Sub Category</button>
+                <a href="{{ route('admin.sub_categories.index') }}" class="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</a>
+            </div>
+        </form>
     </div>
-
-    <div class="card">
-        <div class="card-body">
-            <form action="{{ route('admin.sub_categories.store') }}" method="POST">
-                @csrf
-
-                <div class="mb-3">
-                    <label for="category_id" class="form-label">Category <span class="text-danger">*</span></label>
-                    <select class="form-select @error('category_id') is-invalid @enderror" id="category_id" name="category_id" required>
-                        <option value="">Select Category</option>
-                        @foreach($categories as $category)
-                            <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
-                                {{ $category->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('category_id')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <div class="mb-3">
-                    <label for="name" class="form-label">Sub Category Name <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control @error('name') is-invalid @enderror" 
-                           id="name" name="name" value="{{ old('name') }}" required>
-                    @error('name')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <div class="mb-3">
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="is_active" 
-                               name="is_active" value="1" {{ old('is_active', true) ? 'checked' : '' }}>
-                        <label class="form-check-label" for="is_active">
-                            Active
-                        </label>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <button type="submit" class="btn btn-primary">Create Sub Category</button>
-                    <a href="{{ route('admin.sub_categories.index') }}" class="btn btn-secondary">Cancel</a>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-@endsection
+</x-admin-layout>

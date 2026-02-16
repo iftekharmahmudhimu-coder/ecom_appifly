@@ -2,7 +2,7 @@
     <div class="flex items-center gap-3">
         <input 
             type="{{ $type ?? 'checkbox' }}"
-            class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 @error($name) border-red-500 @enderror"
+            class="h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-2 focus:ring-sky-500 @error($name) border-red-500 @enderror"
             id="{{ $id ?? $name }}"
             name="{{ $name }}"
             value="{{ $value ?? 1 }}"

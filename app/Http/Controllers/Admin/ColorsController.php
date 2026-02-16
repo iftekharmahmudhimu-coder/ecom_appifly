@@ -30,7 +30,7 @@ class ColorsController extends Controller
                         <button type="button" onclick="editColor(' . $row->id . ')" class="px-3 py-1 text-xs font-medium rounded bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
                             <i class="fas fa-edit"></i> Edit
                         </button>
-                        <button type="button" onclick="deleteColor(' . $row->id . ')" class="px-3 py-1 text-xs font-medium rounded bg-red-50 text-red-700 hover:bg-red-100 transition">
+                        <button type="button" onclick="deleteColor(' . $row->id . ', this)" class="px-3 py-1 text-xs font-medium rounded bg-red-50 text-red-700 hover:bg-red-100 transition">
                             <i class="fas fa-trash"></i> Delete
                         </button>
                     </div>';
@@ -72,8 +72,22 @@ class ColorsController extends Controller
         return redirect()->back()->with('success', 'Color created successfully.');
     }
 
+    public function create()
+    {
+        return view('admin.colors.create');
+    }
+
+    public function show(Color $color)
+    {
+        return view('admin.colors.show', compact('color'));
+    }
+
     public function edit(Color $color)
     {
+        if (!(request()->expectsJson() || request()->ajax())) {
+            return view('admin.colors.edit', compact('color'));
+        }
+
         return response()->json($color);
     }
 

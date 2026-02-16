@@ -14,7 +14,7 @@ use App\Http\Controllers\Admin\SellersController;
 use App\Http\Controllers\Admin\CmsSettingsController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\PermissionsController;
-use App\Http\Controllers\MenuController;
+use App\Http\Controllers\MenuController as AdminMenuController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,7 +35,7 @@ Route::middleware(['auth'])->group(function () {
     // Admin Routes
     Route::prefix('admin')->name('admin.')->group(function () {
         // Users Management
-        Route::resource('users', UsersController::class);
+        Route::resource('users', UsersController::class)->except(['show']);
         Route::get('users/search', [UsersController::class, 'search'])->name('users.search');
         Route::get('users-data', [UsersController::class, 'get_data'])->name('users.get_data');
 
@@ -105,11 +105,11 @@ Route::middleware(['auth'])->group(function () {
         });
 
         // Menu Management
-        Route::resource('menus', MenuController::class);
-        Route::get('menus-data', [MenuController::class, 'get_data'])->name('menus.get_data');
-        Route::get('menus/accessible/get', [MenuController::class, 'get_accessible_menus'])->name('menus.accessible');
-        Route::post('menus/{menu}/attach-permissions', [MenuController::class, 'attach_permissions'])->name('menus.attach_permissions');
-        Route::delete('menus/{menu}/permissions/{permission}', [MenuController::class, 'detach_permission'])->name('menus.detach_permission');
+        Route::resource('menus', AdminMenuController::class);
+        Route::get('menus-data', [AdminMenuController::class, 'get_data'])->name('menus.get_data');
+        Route::get('menus/accessible/get', [AdminMenuController::class, 'get_accessible_menus'])->name('menus.accessible');
+        Route::post('menus/{menu}/attach-permissions', [AdminMenuController::class, 'attach_permissions'])->name('menus.attach_permissions');
+        Route::delete('menus/{menu}/permissions/{permission}', [AdminMenuController::class, 'detach_permission'])->name('menus.detach_permission');
     });
 });
 

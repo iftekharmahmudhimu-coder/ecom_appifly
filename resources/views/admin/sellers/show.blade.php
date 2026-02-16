@@ -1,181 +1,74 @@
-@extends('layouts.app')
+<x-admin-layout>
+    <x-breadcrumb :items="[
+        ['label' => 'Dashboard', 'url' => route('dashboard')],
+        ['label' => 'Sellers', 'url' => route('admin.sellers.index')],
+        ['label' => $seller->shop_name],
+    ]" />
 
-@section('title', $seller->shop_name . ' - Seller')
-
-@section('content')
-<div class="container-fluid">
-    <div class="row mb-4">
-        <div class="col-md-8">
-            <h1 class="h3 mb-0">{{ $seller->shop_name }}</h1>
+    <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">{{ $seller->shop_name }}</h1>
+            <p class="mt-1 text-sm text-gray-600">Seller profile, status and performance snapshot.</p>
         </div>
-        <div class="col-md-4 text-end">
-            <a href="{{ route('admin.sellers.edit', $seller) }}" class="btn btn-warning btn-sm">
-                <i class="fas fa-edit"></i> Edit
-            </a>
-            <a href="{{ route('admin.sellers.index') }}" class="btn btn-secondary btn-sm">
-                <i class="fas fa-arrow-left"></i> Back
-            </a>
+        <div class="flex gap-3">
+            <a href="{{ route('admin.sellers.edit', $seller) }}" class="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600">Edit</a>
+            <a href="{{ route('admin.sellers.index') }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Back</a>
         </div>
     </div>
 
-    <div class="row">
-        <div class="col-md-8">
-            <div class="card mb-3">
-                <div class="card-body">
-                    <h5>Shop Information</h5>
-                    <table class="table table-sm">
-                        <tr>
-                            <th>Shop Name:</th>
-                            <td>{{ $seller->shop_name }}</td>
-                        </tr>
-                        <tr>
-                            <th>Shop Slug:</th>
-                            <td>{{ $seller->shop_slug }}</td>
-                        </tr>
-                        <tr>
-                            <th>Owner:</th>
-                            <td>{{ $seller->user?->name }}</td>
-                        </tr>
-                        <tr>
-                            <th>Commission Rate:</th>
-                            <td>{{ $seller->commission_rate }}%</td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-semibold text-slate-900">Shop Information</h2>
+            <dl class="mt-4 space-y-3 text-sm">
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Shop Name</dt><dd class="font-medium text-slate-900">{{ $seller->shop_name }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Slug</dt><dd class="font-medium text-slate-900">{{ $seller->shop_slug }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Owner</dt><dd class="font-medium text-slate-900">{{ $seller->user?->name ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Commission</dt><dd class="font-medium text-slate-900">{{ $seller->commission_rate }}%</dd></div>
+            </dl>
 
             @if($seller->shop_description)
-                <div class="card mb-3">
-                    <div class="card-body">
-                        <h5>Description</h5>
-                        <p>{{ $seller->shop_description }}</p>
-                    </div>
+                <div class="mt-4 border-t border-slate-100 pt-4">
+                    <h3 class="text-sm font-semibold text-slate-700">Description</h3>
+                    <p class="mt-2 text-sm text-slate-700">{{ $seller->shop_description }}</p>
                 </div>
             @endif
-
-            <div class="card mb-3">
-                <div class="card-body">
-                    <h5>Contact Information</h5>
-                    <table class="table table-sm">
-                        <tr>
-                            <th>Contact Person:</th>
-                            <td>{{ $seller->contact_person ?? 'N/A' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Email:</th>
-                            <td>{{ $seller->email ?? 'N/A' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Phone:</th>
-                            <td>{{ $seller->phone ?? 'N/A' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Address:</th>
-                            <td>{{ $seller->address ?? 'N/A' }}</td>
-                        </tr>
-                        <tr>
-                            <th>City:</th>
-                            <td>{{ $seller->city ?? 'N/A' }}</td>
-                        </tr>
-                        <tr>
-                            <th>State:</th>
-                            <td>{{ $seller->state ?? 'N/A' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Postal Code:</th>
-                            <td>{{ $seller->postal_code ?? 'N/A' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Country:</th>
-                            <td>{{ $seller->country ?? 'N/A' }}</td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
-
-            <div class="card mb-3">
-                <div class="card-body">
-                    <h5>Banking Information</h5>
-                    <table class="table table-sm">
-                        <tr>
-                            <th>Account Holder:</th>
-                            <td>{{ $seller->bank_account_name ?? 'N/A' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Bank Name:</th>
-                            <td>{{ $seller->bank_name ?? 'N/A' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Account Number:</th>
-                            <td>{{ $seller->bank_account_number ?? 'N/A' }}</td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
         </div>
 
-        <div class="col-md-4">
-            <div class="card mb-3">
-                <div class="card-body">
-                    <h5>Status</h5>
-                    <table class="table table-sm">
-                        <tr>
-                            <th>Active:</th>
-                            <td><span class="badge {{ $seller->is_active ? 'bg-success' : 'bg-danger' }}">{{ $seller->is_active ? 'Yes' : 'No' }}</span></td>
-                        </tr>
-                        <tr>
-                            <th>Verified:</th>
-                            <td><span class="badge {{ $seller->is_verified ? 'bg-success' : 'bg-warning' }}">{{ $seller->is_verified ? 'Yes' : 'No' }}</span></td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-semibold text-slate-900">Status & Performance</h2>
+            <dl class="mt-4 space-y-3 text-sm">
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Active</dt><dd><span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $seller->is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">{{ $seller->is_active ? 'Yes' : 'No' }}</span></dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Verified</dt><dd><span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $seller->is_verified ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800' }}">{{ $seller->is_verified ? 'Yes' : 'No' }}</span></dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Products</dt><dd class="font-medium text-slate-900">{{ $seller->total_products }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Orders</dt><dd class="font-medium text-slate-900">{{ $seller->total_orders }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Earnings</dt><dd class="font-medium text-slate-900">${{ number_format($seller->total_earnings, 2) }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Rating</dt><dd class="font-medium text-slate-900">{{ number_format($seller->rating, 2) }}/5.00</dd></div>
+            </dl>
+        </div>
 
-            <div class="card mb-3">
-                <div class="card-body">
-                    <h5>Performance</h5>
-                    <table class="table table-sm">
-                        <tr>
-                            <th>Total Products:</th>
-                            <td><strong>{{ $seller->total_products }}</strong></td>
-                        </tr>
-                        <tr>
-                            <th>Total Orders:</th>
-                            <td><strong>{{ $seller->total_orders }}</strong></td>
-                        </tr>
-                        <tr>
-                            <th>Total Earnings:</th>
-                            <td><strong>${{ number_format($seller->total_earnings, 2) }}</strong></td>
-                        </tr>
-                        <tr>
-                            <th>Rating:</th>
-                            <td>
-                                <strong>{{ number_format($seller->rating, 2) }}/5.00</strong>
-                                <div class="progress" style="height: 5px;">
-                                    <div class="progress-bar bg-success" style="width: {{ ($seller->rating / 5) * 100 }}%"></div>
-                                </div>
-                            </td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-semibold text-slate-900">Contact</h2>
+            <dl class="mt-4 space-y-3 text-sm">
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Contact Person</dt><dd class="font-medium text-slate-900">{{ $seller->contact_person ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Email</dt><dd class="font-medium text-slate-900">{{ $seller->email ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Phone</dt><dd class="font-medium text-slate-900">{{ $seller->phone ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Address</dt><dd class="font-medium text-slate-900">{{ $seller->address ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">City</dt><dd class="font-medium text-slate-900">{{ $seller->city ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">State</dt><dd class="font-medium text-slate-900">{{ $seller->state ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Postal Code</dt><dd class="font-medium text-slate-900">{{ $seller->postal_code ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Country</dt><dd class="font-medium text-slate-900">{{ $seller->country ?? 'N/A' }}</dd></div>
+            </dl>
+        </div>
 
-            <div class="card">
-                <div class="card-body">
-                    <h5>Meta Information</h5>
-                    <table class="table table-sm">
-                        <tr>
-                            <th>Created:</th>
-                            <td>{{ $seller->created_at->format('M d, Y H:i') }}</td>
-                        </tr>
-                        <tr>
-                            <th>Updated:</th>
-                            <td>{{ $seller->updated_at->format('M d, Y H:i') }}</td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-semibold text-slate-900">Banking & Meta</h2>
+            <dl class="mt-4 space-y-3 text-sm">
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Account Name</dt><dd class="font-medium text-slate-900">{{ $seller->bank_account_name ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Bank Name</dt><dd class="font-medium text-slate-900">{{ $seller->bank_name ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Account Number</dt><dd class="font-medium text-slate-900">{{ $seller->bank_account_number ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Created</dt><dd class="font-medium text-slate-900">{{ $seller->created_at->format('M d, Y H:i') }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Updated</dt><dd class="font-medium text-slate-900">{{ $seller->updated_at->format('M d, Y H:i') }}</dd></div>
+            </dl>
         </div>
     </div>
-</div>
-@endsection
+</x-admin-layout>

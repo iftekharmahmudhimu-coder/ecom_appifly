@@ -12,7 +12,15 @@
         <div>
             <h1 class="text-3xl font-bold text-gray-900">{{ $page_title ?? $title }}</h1>
         </div>
-        <div>{!! $action_button ?? '' !!}</div>
+        <div class="flex gap-3">
+            <button type="button"
+                    data-modal-trigger="category-modal"
+                    @click="$dispatch('open-modal', 'category-modal'); window.dispatchEvent(new CustomEvent('open-modal', {detail: 'category-modal'}))"
+                    class="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition font-medium">
+                <i class="fas fa-plus mr-2"></i>Add Category
+            </button>
+            {!! $action_button ?? '' !!}
+        </div>
     </div>
 
     <x-admin-datatable title="{{ $title ?? 'List' }}" :id="$table_id"
@@ -77,7 +85,12 @@ window.editCategory = function(categoryId) {
     const form = modal.find('form');
     const updateRouteBase = modal.data('updateRouteBase');
     
-    fetch(updateRouteBase + '/' + categoryId + '/edit')
+    fetch(updateRouteBase + '/' + categoryId + '/edit', {
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+        }
+    })
         .then(response => {
             if (!response.ok) throw new Error('Failed to fetch category data');
             return response.json();
@@ -106,18 +119,19 @@ window.editCategory = function(categoryId) {
 };
 
 // Delete function
-window.deleteCategory = function(categoryId) {
+window.deleteCategory = function(categoryId, btn = null) {
     if (!confirm('Are you sure you want to delete this category? This action cannot be undone.')) {
         return;
     }
 
-    const $deleteBtn = $(event.target).closest('button');
+    const $deleteBtn = btn ? $(btn) : $();
     $deleteBtn.prop('disabled', true);
 
     fetch(`{{ route('admin.categories.index') }}/${categoryId}`, {
         method: 'DELETE',
         headers: {
             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+            'X-Requested-With': 'XMLHttpRequest',
             'Content-Type': 'application/json',
             'Accept': 'application/json'
         }
@@ -179,4 +193,3 @@ $(document).ready(function() {
     });
 });
 </script>
-

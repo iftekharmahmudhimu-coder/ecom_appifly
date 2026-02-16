@@ -4,9 +4,6 @@
         collect($breadcrumb ?? [])->map(fn($item) => ['label' => $item['title'] ?? $item, 'url' => $item['url'] ?? null])->toArray()
     )" />
 
-    <!-- Alert Component -->
-    <x-alert />
-
     <!-- Page Header with Action Buttons -->
     <div class="mb-8 flex items-center justify-between">
         <div>
@@ -79,7 +76,12 @@ window.editSize = function(sizeId) {
     const form = modal.find('form');
     const updateRouteBase = modal.data('updateRouteBase');
     
-    fetch(updateRouteBase + '/' + sizeId + '/edit')
+    fetch(updateRouteBase + '/' + sizeId + '/edit', {
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+        }
+    })
         .then(response => {
             if (!response.ok) throw new Error('Failed to fetch size data');
             return response.json();
@@ -105,18 +107,19 @@ window.editSize = function(sizeId) {
 };
 
 // Delete function - defined globally and outside ready
-window.deleteSize = function(sizeId) {
+window.deleteSize = function(sizeId, btn = null) {
     if (!confirm('Are you sure you want to delete this size? This action cannot be undone.')) {
         return;
     }
 
-    const $deleteBtn = $(event.target).closest('button');
+    const $deleteBtn = btn ? $(btn) : $();
     $deleteBtn.prop('disabled', true);
 
     fetch(`{{ route('admin.sizes.index') }}/${sizeId}`, {
         method: 'DELETE',
         headers: {
             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+            'X-Requested-With': 'XMLHttpRequest',
             'Content-Type': 'application/json',
             'Accept': 'application/json'
         }
@@ -177,4 +180,3 @@ $(document).ready(function() {
     });
 });
 </script>
-

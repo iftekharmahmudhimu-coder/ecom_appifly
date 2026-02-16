@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
+use Spatie\Permission\Models\Role;
 use Yajra\DataTables\Facades\DataTables;
 
 class UsersController extends Controller
@@ -24,8 +25,8 @@ class UsersController extends Controller
         $columns = [
             ['data' => 'name', 'name' => 'name', 'th' => 'Name'],
             ['data' => 'email', 'name' => 'email', 'th' => 'Email'],
-            ['data' => 'roles', 'name' => 'roles', 'th' => 'Role'],
-            ['data' => 'status', 'name' => 'status', 'th' => 'Status'],
+            ['data' => 'roles', 'name' => 'roles', 'th' => 'Role', 'orderable' => false, 'searchable' => false],
+            ['data' => 'status', 'name' => 'is_active', 'th' => 'Status', 'orderable' => false, 'searchable' => false],
             ['data' => 'created_at', 'name' => 'created_at', 'th' => 'Joined'],
             ['data' => 'action', 'name' => 'action', 'orderable' => false, 'searchable' => false, 'th' => 'Action'],
         ];
@@ -43,7 +44,7 @@ class UsersController extends Controller
      */
     public function get_data()
     {
-        $users = User::query()->latest();
+        $users = User::with('roles')->latest();
 
         return DataTables::of($users)
             ->addIndexColumn()
@@ -97,7 +98,17 @@ class UsersController extends Controller
      */
     public function create()
     {
-        return view('admin.users.create');
+        $roles = Role::query()->orderBy('name')->pluck('name');
+
+        return view('admin.users.create', compact('roles'));
+    }
+
+    /**
+     * Display the specified user.
+     */
+    public function show(User $user)
+    {
+        return redirect()->route('admin.users.edit', $user);
     }
 
     /**
@@ -109,16 +120,19 @@ class UsersController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
-            'role' => ['nullable', 'string', 'in:admin,user,manager'],
+            'role' => ['nullable', 'string', 'exists:roles,name'],
         ]);
 
         try {
+            $selected_role = $validated['role'] ?? null;
+            unset($validated['role']);
+
             $validated['password'] = bcrypt($validated['password']);
             $user = User::create($validated);
 
             // Assign role if provided
-            if (!empty($validated['role'])) {
-                $user->assignRole($validated['role']);
+            if (!empty($selected_role)) {
+                $user->assignRole($selected_role);
             }
 
             return redirect()->route('admin.users.index')
@@ -135,7 +149,10 @@ class UsersController extends Controller
      */
     public function edit(User $user)
     {
-        return view('admin.users.edit', compact('user'));
+        $roles = Role::query()->orderBy('name')->pluck('name');
+        $current_role = $user->roles->pluck('name')->first();
+
+        return view('admin.users.edit', compact('user', 'roles', 'current_role'));
     }
 
     /**
@@ -147,10 +164,13 @@ class UsersController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email,' . $user->id],
             'password' => ['nullable', 'confirmed', Password::defaults()],
-            'role' => ['nullable', 'string', 'in:admin,user,manager'],
+            'role' => ['nullable', 'string', 'exists:roles,name'],
         ]);
 
         try {
+            $selected_role = $validated['role'] ?? null;
+            unset($validated['role']);
+
             if (!empty($validated['password'])) {
                 $validated['password'] = bcrypt($validated['password']);
             } else {
@@ -159,9 +179,11 @@ class UsersController extends Controller
 
             $user->update($validated);
 
-            // Update role if provided
-            if (!empty($validated['role'])) {
-                $user->syncRoles($validated['role']);
+            // Update role
+            if (!empty($selected_role)) {
+                $user->syncRoles([$selected_role]);
+            } else {
+                $user->syncRoles([]);
             }
 
             return redirect()->route('admin.users.index')
@@ -180,15 +202,37 @@ class UsersController extends Controller
     {
         // Prevent deleting the authenticated user
         if ($user->id === Auth::id()) {
+            if (request()->expectsJson() || request()->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You cannot delete your own account',
+                ], 422);
+            }
+
             return redirect()->route('admin.users.index')
                 ->with('error', 'You cannot delete your own account');
         }
 
         try {
             $user->delete();
+
+            if (request()->expectsJson() || request()->ajax()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'User deleted successfully',
+                ]);
+            }
+
             return redirect()->route('admin.users.index')
                 ->with('success', 'User deleted successfully');
         } catch (\Exception $e) {
+            if (request()->expectsJson() || request()->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Failed to delete user: ' . $e->getMessage(),
+                ], 500);
+            }
+
             return back()
                 ->with('error', 'Failed to delete user: ' . $e->getMessage());
         }

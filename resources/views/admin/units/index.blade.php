@@ -79,7 +79,12 @@ window.editUnit = function(unitId) {
     const form = modal.find('form');
     const updateRouteBase = modal.data('updateRouteBase');
     
-    fetch(updateRouteBase + '/' + unitId + '/edit')
+    fetch(updateRouteBase + '/' + unitId + '/edit', {
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+        }
+    })
         .then(response => {
             if (!response.ok) throw new Error('Failed to fetch unit data');
             return response.json();
@@ -105,18 +110,19 @@ window.editUnit = function(unitId) {
 };
 
 // Delete function - defined globally and outside ready
-window.deleteUnit = function(unitId) {
+window.deleteUnit = function(unitId, btn = null) {
     if (!confirm('Are you sure you want to delete this unit? This action cannot be undone.')) {
         return;
     }
 
-    const $deleteBtn = $(event.target).closest('button');
+    const $deleteBtn = btn ? $(btn) : $();
     $deleteBtn.prop('disabled', true);
-
-    fetch(form.data('updateRouteBase') + '/' + unitId, {
+    const updateRouteBase = $('[data-modal-edit="unit-modal"]').data('updateRouteBase');
+    fetch(updateRouteBase + '/' + unitId, {
         method: 'DELETE',
         headers: {
             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+            'X-Requested-With': 'XMLHttpRequest',
             'Content-Type': 'application/json',
             'Accept': 'application/json'
         }
@@ -129,7 +135,7 @@ window.deleteUnit = function(unitId) {
         if (data.success) {
             alert(data.message);
             // Reload the datatable
-            const $table = $('#units-table');
+            const $table = $('#units_table');
             if ($table.length && $.fn.DataTable.isDataTable($table)) {
                 $table.DataTable().ajax.reload();
             }

@@ -35,13 +35,30 @@
                 hint="A unique email for login"
             />
 
-            <x-form-input label="Role" name="role" type="select" :value="$user->role" required hint="Assign a role to the user">
+            <x-form-input label="Role" name="role" type="select" :value="$current_role" required hint="Assign a role to the user">
                 <option value="">Select a role</option>
-                <option value="user" {{ $user->role === 'user' ? 'selected' : '' }}>User</option>
-                <option value="admin" {{ $user->role === 'admin' ? 'selected' : '' }}>Admin</option>
+                @foreach($roles as $role)
+                    <option value="{{ $role }}" @selected(old('role', $current_role) === $role)>{{ ucfirst($role) }}</option>
+                @endforeach
             </x-form-input>
 
-            <!-- Action Buttons -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <x-form-input
+                    label="New Password"
+                    name="password"
+                    type="password"
+                    placeholder="Leave blank to keep current"
+                    hint="Only fill if you want to change password"
+                />
+
+                <x-form-input
+                    label="Confirm Password"
+                    name="password_confirmation"
+                    type="password"
+                    placeholder="Confirm new password"
+                />
+            </div>
+
             <div class="flex gap-4 pt-4">
                 <button type="submit" class="inline-flex items-center px-6 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
                     <i data-lucide="save" class="w-4 h-4 mr-2"></i>
@@ -49,10 +66,6 @@
                 </button>
                 <a href="{{ route('admin.users.index') }}" class="inline-flex items-center px-6 py-2 bg-gray-200 text-gray-900 rounded-lg font-medium hover:bg-gray-300 transition">
                     <i data-lucide="x" class="w-4 h-4 mr-2"></i>
-                    Cancel
-                </a>
-            </div>
-                <a href="{{ route('admin.users.index') }}" class="px-6 py-2 bg-gray-200 text-gray-900 rounded-lg font-medium hover:bg-gray-300 transition">
                     Cancel
                 </a>
             </div>

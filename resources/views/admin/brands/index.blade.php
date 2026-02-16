@@ -87,7 +87,12 @@ window.editBrand = function(brandId) {
     const form = modal.find('form');
     const updateRouteBase = modal.data('updateRouteBase');
     
-    fetch(updateRouteBase + '/' + brandId + '/edit')
+    fetch(updateRouteBase + '/' + brandId + '/edit', {
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+        }
+    })
         .then(response => {
             if (!response.ok) throw new Error('Failed to fetch brand data');
             return response.json();
@@ -114,18 +119,19 @@ window.editBrand = function(brandId) {
 };
 
 // Delete function - defined globally and outside ready
-window.deleteBrand = function(brandId) {
+window.deleteBrand = function(brandId, btn = null) {
     if (!confirm('Are you sure you want to delete this brand? This action cannot be undone.')) {
         return;
     }
 
-    const $deleteBtn = $(event.target).closest('button');
+    const $deleteBtn = btn ? $(btn) : $();
     $deleteBtn.prop('disabled', true);
 
     fetch(`{{ route('admin.brands.index') }}/${brandId}`, {
         method: 'DELETE',
         headers: {
             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+            'X-Requested-With': 'XMLHttpRequest',
             'Content-Type': 'application/json',
             'Accept': 'application/json'
         }
@@ -187,4 +193,3 @@ $(document).ready(function() {
     });
 });
 </script>
-

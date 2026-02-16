@@ -15,7 +15,7 @@
     <x-admin-datatable title="{{ $title ?? 'List' }}" :id="$table_id"
         data-url="{{ $url }}"
         :data-columns="json_encode($columns)"
-        :data-order="json_encode($order ?? [[0, 'desc']])"
+        :data-order="json_encode($order ?? [[4, 'desc']])"
     >
         <thead class="bg-gray-50">
             <tr>
@@ -30,3 +30,32 @@
 
 </x-admin-layout>
 
+@push('scripts')
+<script>
+function deleteSeller(id) {
+    if (!confirm('Are you sure you want to delete this seller?')) {
+        return;
+    }
+
+    fetch(`/admin/sellers/${id}`, {
+        method: 'DELETE',
+        headers: {
+            'X-CSRF-TOKEN': document.querySelector('meta[name=\"csrf-token\"]').getAttribute('content'),
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+        }
+    }).then(async (response) => {
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || 'Failed to delete seller');
+        }
+
+        if (window.jQuery && window.jQuery.fn.DataTable.isDataTable('#sellers_table')) {
+            window.jQuery('#sellers_table').DataTable().ajax.reload(null, false);
+        }
+    }).catch((error) => {
+        alert(error.message);
+    });
+}
+</script>
+@endpush

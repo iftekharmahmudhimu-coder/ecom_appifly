@@ -54,8 +54,3 @@
         }
     </script>
 @endpush
-            form.submit();
-        }
-    }
-</script>
-@endpush

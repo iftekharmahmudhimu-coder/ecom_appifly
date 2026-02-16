@@ -14,7 +14,6 @@
         @csrf
 
         <div class="space-y-6">
-            <!-- Full Name -->
             <x-form-input
                 label="Full Name"
                 name="name"
@@ -24,7 +23,6 @@
                 hint="Enter the user's full name"
             />
 
-            <!-- Email Address -->
             <x-form-input
                 label="Email Address"
                 name="email"
@@ -34,13 +32,12 @@
                 hint="A unique email for login"
             />
 
-            <!-- Password Fields -->
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <x-form-input
                     label="Password"
                     name="password"
                     type="password"
-                    placeholder="••••••••"
+                    placeholder="********"
                     required
                     hint="Minimum 8 characters"
                 />
@@ -49,19 +46,18 @@
                     label="Confirm Password"
                     name="password_confirmation"
                     type="password"
-                    placeholder="••••••••"
+                    placeholder="********"
                     required
                 />
             </div>
 
-            <!-- Role -->
             <x-form-input label="Role" name="role" type="select" required hint="Assign a role to the user">
                 <option value="">Select a role</option>
-                <option value="user">User</option>
-                <option value="admin">Admin</option>
+                @foreach($roles as $role)
+                    <option value="{{ $role }}" @selected(old('role') === $role)>{{ ucfirst($role) }}</option>
+                @endforeach
             </x-form-input>
 
-            <!-- Action Buttons -->
             <div class="flex gap-4 pt-4">
                 <button type="submit" class="inline-flex items-center px-6 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition">
                     <i data-lucide="save" class="w-4 h-4 mr-2"></i>
@@ -75,7 +71,3 @@
         </div>
     </form>
 </x-admin-layout>
-
-<script>
-    lucide.createIcons();
-</script>
