@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Seller;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -74,5 +75,13 @@ class User extends Authenticatable
 
         // Check if user has any permission required by this menu
         return $menu->permissions->intersect($this->getAllPermissions())->count() > 0;
+    }
+
+    /**
+     * Seller profile linked to this user.
+     */
+    public function seller()
+    {
+        return $this->hasOne(Seller::class);
     }
 }

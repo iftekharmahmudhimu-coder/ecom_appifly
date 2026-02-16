@@ -13,10 +13,10 @@ class SellersController extends Controller
     /**
      * Display a listing of the sellers.
      */
-    public function index()
+    public function index(Request $request)
     {
-        if (request()->ajax()) {
-            return $this->get_data(request());
+        if ($request->ajax()) {
+            return $this->get_data($request);
         }
 
         $columns = [
@@ -36,7 +36,7 @@ class SellersController extends Controller
                 ['title' => 'Sellers'],
             ],
             'columns' => $columns,
-            'url' => route('admin.sellers.index'),
+            'url' => route('admin.sellers.get_data'),
             'table_id' => 'sellers_table',
             'server_side' => true,
             'action_button' => '<a href="' . route('admin.sellers.create') . '" class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium">Add Seller</a>',
@@ -54,9 +54,13 @@ class SellersController extends Controller
             ->addIndexColumn()
             ->addColumn('action', function ($seller) {
                 return '<div class="flex items-center gap-2">
-                    <a href="' . route('admin.sellers.show', $seller) . '" class="text-sky-600 hover:text-sky-900 text-sm font-medium">View</a>
-                    <a href="' . route('admin.sellers.edit', $seller) . '" class="text-indigo-600 hover:text-indigo-900 text-sm font-medium">Edit</a>
-                    <button type="button" onclick="deleteSeller(' . $seller->id . ')" class="text-red-600 hover:text-red-900 text-sm font-medium">Delete</button>
+                    <a href="' . route('admin.sellers.show', $seller) . '" class="inline-flex items-center rounded-md bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100">View</a>
+                    <a href="' . route('admin.sellers.edit', $seller) . '" class="inline-flex items-center rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Edit</a>
+                    <form action="' . route('admin.sellers.destroy', $seller) . '" method="POST" onsubmit="return confirm(\'Are you sure you want to delete this seller?\')">
+                        <input type="hidden" name="_token" value="' . csrf_token() . '">
+                        <input type="hidden" name="_method" value="DELETE">
+                        <button type="submit" class="inline-flex items-center rounded-md bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100">Delete</button>
+                    </form>
                 </div>';
             })
             ->addColumn('status', function ($seller) {

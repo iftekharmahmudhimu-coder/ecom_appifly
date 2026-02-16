@@ -116,7 +116,7 @@ class SizesController extends Controller
         $validated['is_active'] = $request->boolean('is_active');
         $size = Size::create($validated);
 
-        return redirect()->route('admin.sizes.show', $size)
+        return redirect()->route('admin.sizes.index')
             ->with('success', 'Size created successfully.');
     }
 

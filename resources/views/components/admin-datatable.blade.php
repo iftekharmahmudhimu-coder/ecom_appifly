@@ -1,6 +1,6 @@
 @props(['title' => 'Data Table', 'id' => null])
 
-<div class="datatable-shell bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+<div class="datatable-shell overflow-hidden">
     <div class="overflow-x-auto">
         <table {{ $attributes->merge([
             'id' => $id,
@@ -15,148 +15,113 @@
 @pushOnce('styles')
     <style>
         .datatable-shell {
-            background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.4rem;
         }
 
         .admin-datatable {
             width: 100% !important;
-            border-collapse: separate;
-            border-spacing: 0;
+            min-width: 900px;
+            border-collapse: collapse !important;
         }
 
         .admin-datatable thead th {
-            background-color: #f8fafc;
-            color: #475569;
-            font-size: 0.72rem;
-            font-weight: 700;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-            border-bottom: 1px solid #e2e8f0;
-            white-space: nowrap;
+            background: #fff;
+            color: #334155;
+            font-size: 0.84rem;
+            font-weight: 600;
+            text-transform: none !important;
+            letter-spacing: 0 !important;
+            border-bottom: 1px solid #dbe1ea;
+            white-space: nowrap !important;
+            padding: 1rem !important;
         }
 
         .admin-datatable tbody td {
-            font-size: 0.9rem;
-            color: #0f172a;
-            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.94rem;
+            color: #475569;
+            border-bottom: 1px solid #eef2f7;
             vertical-align: middle;
+            padding: 1rem !important;
         }
 
         .admin-datatable tbody tr:hover td {
-            background-color: #f8fafc;
+            background: #fcfdff;
         }
 
         .dataTables_wrapper {
-            padding: 1rem;
+            padding: 1rem 1rem 0.85rem;
         }
 
+        .dataTables_wrapper .dataTables_length,
         .dataTables_wrapper .dataTables_filter,
-        .dataTables_wrapper .dataTables_length {
-            margin-bottom: 0.85rem;
+        .dataTables_wrapper .dataTables_info,
+        .dataTables_wrapper .dataTables_paginate {
+            float: none !important;
         }
 
-        .dataTables_wrapper .table-toolbar .dataTables_length {
-            margin-right: auto;
+        .dataTables_wrapper .table-toolbar {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 0.9rem;
         }
 
-        .dataTables_wrapper .table-toolbar .dataTables_filter {
-            margin-left: auto;
+        .dataTables_wrapper .table-length {
+            justify-self: start;
+        }
+
+        .dataTables_wrapper .table-search {
+            justify-self: end;
             text-align: right;
-        }
-
-        .dataTables_wrapper .dataTables_length select,
-        .dataTables_wrapper .dataTables_filter input {
-            margin-left: 0.35rem;
         }
 
         .dataTables_wrapper .dataTables_filter label,
         .dataTables_wrapper .dataTables_length label {
-            font-size: 0.82rem;
-            font-weight: 600;
-            color: #334155;
-            display: flex;
+            display: inline-flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.55rem;
+            font-size: 0.86rem;
+            font-weight: 500;
+            color: #475569;
+            margin: 0;
         }
 
         .dataTables_wrapper .dataTables_filter input,
         .dataTables_wrapper .dataTables_length select {
-            border: 1px solid #cbd5e1;
-            border-radius: 0.7rem;
-            background: #ffffff;
-            color: #0f172a;
-            font-size: 0.86rem;
-            padding: 0.45rem 0.7rem;
-            min-height: 2.2rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.45rem;
+            background: #fff;
+            color: #334155;
+            font-size: 0.88rem;
+            padding: 0.45rem 0.65rem;
+            min-height: 2.25rem;
+            margin-left: 0.35rem;
+            box-shadow: none;
         }
 
         .dataTables_wrapper .dataTables_filter input {
-            min-width: 240px;
+            min-width: 210px;
         }
 
         .dataTables_wrapper .dataTables_filter input:focus,
         .dataTables_wrapper .dataTables_length select:focus {
             outline: none;
-            border-color: #0ea5e9;
-            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+            border-color: #94a3b8;
+            box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.16);
         }
 
-        .dataTables_wrapper .dataTables_info {
-            font-size: 0.8rem;
-            color: #64748b;
-            padding-top: 0.9rem;
-        }
-
-        .dataTables_wrapper .dataTables_paginate {
-            padding-top: 0.65rem;
-        }
-
-        .dataTables_wrapper .dataTables_paginate .paginate_button {
-            border: 1px solid #cbd5e1 !important;
-            border-radius: 0.65rem;
-            padding: 0.35rem 0.65rem;
-            margin: 0 2px;
-            background: #fff !important;
-            color: #334155 !important;
-            transition: all .15s ease;
-        }
-
-        .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
-            border-color: #94a3b8 !important;
-            background: #f8fafc !important;
-            color: #0f172a !important;
-        }
-
-        .dataTables_wrapper .dataTables_paginate .paginate_button.current,
-        .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
-            border-color: #0284c7 !important;
-            background: #0284c7 !important;
-            color: #fff !important;
-        }
-
-        .dataTables_wrapper .dataTables_paginate .paginate_button.disabled,
-        .dataTables_wrapper .dataTables_paginate .paginate_button.disabled:hover {
-            opacity: 0.5;
-            cursor: not-allowed;
-            background: #fff !important;
-            color: #94a3b8 !important;
-            border-color: #e2e8f0 !important;
-        }
-
-        .dataTables_wrapper .dataTables_processing {
-            border: 1px solid #cbd5e1;
-            border-radius: 0.75rem;
+        .dataTables_wrapper .table-grid {
+            border: 0;
+            border-radius: 0;
+            overflow: visible;
             background: #fff;
-            color: #0f172a;
-            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
         }
 
-        .dataTables_wrapper .table-toolbar {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.75rem;
+        .dataTables_wrapper table.dataTable.no-footer {
+            border-bottom: 1px solid #e2e8f0;
         }
 
         .dataTables_wrapper .table-footer {
@@ -165,9 +130,64 @@
             align-items: center;
             justify-content: space-between;
             gap: 0.75rem;
-            border-top: 1px solid #e2e8f0;
-            margin-top: 0.5rem;
-            padding-top: 0.75rem;
+            padding-top: 0.8rem;
+        }
+
+        .dataTables_wrapper .dataTables_info {
+            font-size: 0.84rem;
+            color: #64748b;
+            padding-top: 0.25rem;
+        }
+
+        .dataTables_wrapper .dataTables_paginate {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 0.25rem;
+        }
+
+        .dataTables_wrapper .dataTables_paginate .paginate_button {
+            min-width: 1.95rem;
+            border: 1px solid #d1d5db !important;
+            border-radius: 0.4rem;
+            padding: 0.28rem 0.55rem !important;
+            margin: 0 !important;
+            line-height: 1.3;
+            text-align: center;
+            font-size: 0.82rem;
+            color: #475569 !important;
+            background: #fff !important;
+            transition: all 0.15s ease;
+        }
+
+        .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+            border-color: #94a3b8 !important;
+            background: #f8fafc !important;
+            color: #1e293b !important;
+        }
+
+        .dataTables_wrapper .dataTables_paginate .paginate_button.current,
+        .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
+            border-color: #475569 !important;
+            background: #475569 !important;
+            color: #fff !important;
+        }
+
+        .dataTables_wrapper .dataTables_paginate .paginate_button.disabled,
+        .dataTables_wrapper .dataTables_paginate .paginate_button.disabled:hover {
+            opacity: 0.45;
+            cursor: not-allowed;
+            background: #fff !important;
+            color: #94a3b8 !important;
+            border-color: #e2e8f0 !important;
+        }
+
+        .dataTables_wrapper .dataTables_processing {
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            background: #fff;
+            color: #334155;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
         }
 
         @media (max-width: 768px) {
@@ -175,10 +195,27 @@
                 padding: 0.75rem;
             }
 
-            .dataTables_wrapper .table-toolbar .dataTables_filter,
-            .dataTables_wrapper .table-toolbar .dataTables_length {
-                margin-left: 0;
-                margin-right: 0;
+            .admin-datatable {
+                min-width: 700px;
+            }
+
+            .dataTables_wrapper .dataTables_filter,
+            .dataTables_wrapper .dataTables_length,
+            .dataTables_wrapper .dataTables_info,
+            .dataTables_wrapper .dataTables_paginate {
+                text-align: left;
+            }
+
+            .dataTables_wrapper .table-toolbar {
+                grid-template-columns: 1fr;
+            }
+
+            .dataTables_wrapper .table-search {
+                justify-self: start;
+            }
+
+            .dataTables_wrapper .dataTables_paginate {
+                justify-content: flex-start;
             }
 
             .dataTables_wrapper .dataTables_filter label,
@@ -190,13 +227,6 @@
             .dataTables_wrapper .dataTables_filter input {
                 min-width: 0;
                 width: 100%;
-            }
-
-            .dataTables_wrapper .dataTables_filter,
-            .dataTables_wrapper .dataTables_length,
-            .dataTables_wrapper .dataTables_info,
-            .dataTables_wrapper .dataTables_paginate {
-                text-align: left;
             }
         }
     </style>
@@ -225,25 +255,42 @@
                 return;
             }
 
-            const isServerSide = $table.data('server-side') !== false;
-            let columnDefs = $table.data('columns');
-            let orderBy = $table.data('order') || [[0, 'desc']];
+            const parseJsonLike = function (value, fallback) {
+                if (Array.isArray(value)) {
+                    return value;
+                }
+
+                if (typeof value === 'string') {
+                    try {
+                        return JSON.parse(value);
+                    } catch (e) {
+                        try {
+                            const decoded = value
+                                .replaceAll('&quot;', '"')
+                                .replaceAll('&#34;', '"')
+                                .replaceAll('&amp;', '&');
+                            return JSON.parse(decoded);
+                        } catch (err) {
+                            return fallback;
+                        }
+                    }
+                }
+
+                return fallback;
+            };
+
+            const rawServerSide = $table.data('server-side');
+            const isServerSide = !(rawServerSide === false || rawServerSide === 'false' || rawServerSide === 0 || rawServerSide === '0');
+            const rawColumns = $table.attr('data-columns') ?? $table.data('columns');
+            const rawOrder = $table.attr('data-order') ?? $table.data('order');
+            let columnDefs = parseJsonLike(rawColumns, []);
+            let orderBy = parseJsonLike(rawOrder, [[0, 'desc']]);
             const pageLength = $table.data('page-length') || 10;
 
-            if (typeof columnDefs === 'string') {
-                try {
-                    columnDefs = JSON.parse(columnDefs);
-                } catch (e) {
-                    columnDefs = [];
-                }
-            }
-
-            if (typeof orderBy === 'string') {
-                try {
-                    orderBy = JSON.parse(orderBy);
-                } catch (e) {
-                    orderBy = [[0, 'desc']];
-                }
+            if (!Array.isArray(columnDefs) || !columnDefs.length) {
+                columnDefs = Array.from(tableEl.querySelectorAll('thead th')).map(function (_, idx) {
+                    return { data: idx, name: idx, orderable: true, searchable: true };
+                });
             }
 
             $table.DataTable({
@@ -263,9 +310,10 @@
                 order: orderBy,
                 pageLength: pageLength,
                 lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
-                dom: "<'table-toolbar mb-3'lf>" +
-                     "<'overflow-x-auto'tr>" +
-                     "<'table-footer mt-3'ip>",
+                pagingType: 'simple_numbers',
+                dom: "<'table-toolbar'<'table-length'l><'table-search'f>>" +
+                     "<'table-grid'tr>" +
+                     "<'table-footer'<'table-info'i><'table-paginate'p>>",
                 language: {
                     search: 'Search:',
                     searchPlaceholder: 'Type to filter records',
@@ -273,7 +321,7 @@
                     processing: '<span class="inline-flex items-center gap-2"><span class="inline-block w-2 h-2 rounded-full bg-sky-500 animate-pulse"></span>Loading...</span>',
                     emptyTable: 'No records available',
                     zeroRecords: 'No matching records found',
-                    info: 'Showing _START_ to _END_ of _TOTAL_',
+                    info: 'Showing _START_ to _END_ of _TOTAL_ entries',
                     infoEmpty: 'Showing 0 to 0 of 0',
                     paginate: {
                         previous: 'Prev',

@@ -18,11 +18,11 @@ class UsersController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            return $this->get_data();
+            return $this->get_data($request);
         }
 
-        // prepare columns if blade wants them
         $columns = [
+            ['data' => 'DT_RowIndex', 'name' => 'DT_RowIndex', 'th' => '#', 'orderable' => false, 'searchable' => false],
             ['data' => 'name', 'name' => 'name', 'th' => 'Name'],
             ['data' => 'email', 'name' => 'email', 'th' => 'Email'],
             ['data' => 'roles', 'name' => 'roles', 'th' => 'Role', 'orderable' => false, 'searchable' => false],
@@ -32,17 +32,24 @@ class UsersController extends Controller
         ];
 
         return view('admin.users.index', [
+            'title' => 'Users',
+            'page_title' => 'Users Management',
+            'breadcrumb' => [
+                ['title' => 'Users'],
+            ],
             'columns' => $columns,
-            'url' => route('admin.users.index'),
-            'table_id' => 'usersTable',
+            'url' => route('admin.users.get_data'),
+            'table_id' => 'users_table',
             'server_side' => true,
+            'order' => [[5, 'desc']],
+            'action_button' => '<a href="' . route('admin.users.create') . '" class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium">Add User</a>',
         ]);
     }
 
     /**
      * Get users data for DataTable.
      */
-    public function get_data()
+    public function get_data(Request $request)
     {
         $users = User::with('roles')->latest();
 
@@ -85,8 +92,12 @@ class UsersController extends Controller
             })
             ->addColumn('action', function ($user) {
                 return '<div class="flex items-center gap-2">
-                    <a href="' . route('admin.users.edit', $user->id) . '" class="text-indigo-600 hover:text-indigo-900 text-sm font-medium">Edit</a>
-                    <button onclick="deleteUser(' . $user->id . ')" class="text-red-600 hover:text-red-900 text-sm font-medium">Delete</button>
+                    <a href="' . route('admin.users.edit', $user->id) . '" class="inline-flex items-center rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Edit</a>
+                    <form action="' . route('admin.users.destroy', $user->id) . '" method="POST" onsubmit="return confirm(\'Are you sure you want to delete this user?\')">
+                        <input type="hidden" name="_token" value="' . csrf_token() . '">
+                        <input type="hidden" name="_method" value="DELETE">
+                        <button type="submit" class="inline-flex items-center rounded-md bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100">Delete</button>
+                    </form>
                 </div>';
             })
             ->rawColumns(['avatar', 'name', 'roles', 'status', 'action'])

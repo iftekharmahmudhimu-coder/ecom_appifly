@@ -14,8 +14,9 @@
 
     <x-admin-datatable title="{{ $title ?? 'List' }}" :id="$table_id"
         data-url="{{ $url }}"
-        :data-columns="json_encode($columns)"
-        :data-order="json_encode($order ?? [[4, 'desc']])"
+        data-columns="{{ json_encode($columns) }}"
+        data-server-side="true"
+        data-order="{{ json_encode($order ?? [[4, 'desc']]) }}"
     >
         <thead class="bg-gray-50">
             <tr>

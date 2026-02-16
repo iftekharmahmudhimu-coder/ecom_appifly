@@ -16,32 +16,40 @@ class OrdersController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            return $this->get_data();
+            return $this->get_data($request);
         }
 
-        // prepare view (blade already exists)
         $columns = [
-            ['data' => 'order_number', 'name' => 'order_number'],
-            ['data' => 'user_name', 'name' => 'user_name'],
-            ['data' => 'user_email', 'name' => 'user_email'],
-            ['data' => 'total_amount', 'name' => 'total_amount'],
-            ['data' => 'status', 'name' => 'status', 'orderable' => false, 'searchable' => false],
-            ['data' => 'created_at', 'name' => 'created_at'],
-            ['data' => 'action', 'name' => 'action', 'orderable' => false, 'searchable' => false],
+            ['data' => 'DT_RowIndex', 'name' => 'DT_RowIndex', 'th' => '#', 'orderable' => false, 'searchable' => false],
+            ['data' => 'order_number', 'name' => 'order_number', 'th' => 'Order ID'],
+            ['data' => 'user_name', 'name' => 'user_name', 'th' => 'Customer', 'orderable' => false, 'searchable' => false],
+            ['data' => 'user_email', 'name' => 'user_email', 'th' => 'Email', 'orderable' => false, 'searchable' => false],
+            ['data' => 'total_amount', 'name' => 'total_amount', 'th' => 'Amount'],
+            ['data' => 'status', 'name' => 'status', 'th' => 'Status', 'orderable' => false, 'searchable' => false],
+            ['data' => 'created_at', 'name' => 'created_at', 'th' => 'Date'],
+            ['data' => 'action', 'name' => 'action', 'th' => 'Action', 'orderable' => false, 'searchable' => false],
         ];
 
         return view('admin.orders.index', [
+            'title' => 'Orders',
+            'page_title' => 'Orders Management',
+            'breadcrumb' => [
+                ['title' => 'Sales'],
+                ['title' => 'Orders'],
+            ],
             'columns' => $columns,
-            'url' => route('admin.orders.index'),
-            'table_id' => 'ordersTable',
+            'url' => route('admin.orders.get_data'),
+            'table_id' => 'orders_table',
             'server_side' => true,
+            'order' => [[6, 'desc']],
+            'action_button' => '<a href="' . route('admin.orders.create') . '" class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium">New Order</a>',
         ]);
     }
 
     /**
      * Get orders data for DataTable.
      */
-    public function get_data()
+    public function get_data(Request $request)
     {
         $orders = Order::with('user')->latest();
 
@@ -75,9 +83,13 @@ class OrdersController extends Controller
             })
             ->addColumn('action', function ($order) {
                 return '<div class="flex items-center gap-2">
-                    <a href="' . route('admin.orders.show', $order->id) . '" class="text-indigo-600 hover:text-indigo-900 text-sm font-medium">View</a>
-                    <a href="' . route('admin.orders.edit', $order->id) . '" class="text-blue-600 hover:text-blue-900 text-sm font-medium">Edit</a>
-                    <button onclick="deleteOrder(' . $order->id . ')" class="text-red-600 hover:text-red-900 text-sm font-medium">Delete</button>
+                    <a href="' . route('admin.orders.show', $order->id) . '" class="inline-flex items-center rounded-md bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100">View</a>
+                    <a href="' . route('admin.orders.edit', $order->id) . '" class="inline-flex items-center rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Edit</a>
+                    <form action="' . route('admin.orders.destroy', $order->id) . '" method="POST" onsubmit="return confirm(\'Are you sure you want to delete this order?\')">
+                        <input type="hidden" name="_token" value="' . csrf_token() . '">
+                        <input type="hidden" name="_method" value="DELETE">
+                        <button type="submit" class="inline-flex items-center rounded-md bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100">Delete</button>
+                    </form>
                 </div>';
             })
             ->rawColumns(['order_number', 'status', 'action'])
@@ -170,9 +182,24 @@ class OrdersController extends Controller
     {
         try {
             $order->delete();
+
+            if (request()->expectsJson() || request()->ajax()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Order deleted successfully',
+                ]);
+            }
+
             return redirect()->route('admin.orders.index')
                 ->with('success', 'Order deleted successfully');
         } catch (\Exception $e) {
+            if (request()->expectsJson() || request()->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Failed to delete order: ' . $e->getMessage(),
+                ], 500);
+            }
+
             return back()
                 ->with('error', 'Failed to delete order: ' . $e->getMessage());
         }

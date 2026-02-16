@@ -13,11 +13,14 @@ class Product extends Model
     protected $fillable = [
         'name',
         'slug',
+        'short_description',
         'description',
         'sku',
         'price',
         'cost_price',
+        'discount_price',
         'quantity',
+        'min_order_qty',
         'category_id',
         'sub_category_id',
         'brand_id',
@@ -27,11 +30,19 @@ class Product extends Model
         'seller_id',
         'is_active',
         'image_url',
+        'thumbnail',
+        'additional_thumbnail',
+        'video_type',
+        'video_url',
+        'meta_title',
+        'meta_description',
+        'meta_keywords',
     ];
 
     protected $casts = [
         'price' => 'decimal:2',
         'cost_price' => 'decimal:2',
+        'discount_price' => 'decimal:2',
         'is_active' => 'boolean',
     ];
 

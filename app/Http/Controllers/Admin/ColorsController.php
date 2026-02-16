@@ -44,6 +44,10 @@ class ColorsController extends Controller
             'page_title' => 'Color Management',
             'table_id' => 'colors-table',
             'url' => route('admin.colors.index'),
+            'breadcrumb' => [
+                ['title' => 'Settings'],
+                ['title' => 'Colors']
+            ],
             'columns' => [
                 ['data' => 'id', 'name' => 'id', 'visible' => false],
                 ['data' => 'name', 'name' => 'name', 'th' => 'Name'],
@@ -52,6 +56,8 @@ class ColorsController extends Controller
                 ['data' => 'is_active', 'name' => 'is_active', 'th' => 'Status'],
                 ['data' => 'action', 'name' => 'action', 'th' => 'Actions', 'orderable' => false],
             ],
+            'server_side' => true,
+            'action_button' => ''
         ]);
     }
 

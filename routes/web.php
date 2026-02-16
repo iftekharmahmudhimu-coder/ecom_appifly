@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\PermissionsController;
 use App\Http\Controllers\MenuController as AdminMenuController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\CountriesController;
 
 // Redirect home to dashboard
 Route::redirect('/', 'dashboard');
@@ -114,3 +115,11 @@ Route::middleware(['auth'])->group(function () {
 });
 
 require __DIR__ . '/auth.php';
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/countries', [CountriesController::class, 'index'])->name('countries.index');
+    Route::get('/countries-data', [CountriesController::class, 'get_data'])->name('countries.get_data');
+    Route::post('/countries', [CountriesController::class, 'store'])->name('countries.store');
+    Route::get('/countries/{country}/edit', [CountriesController::class, 'edit'])->name('countries.edit');
+    Route::put('/countries/{country}', [CountriesController::class, 'update'])->name('countries.update');
+    Route::delete('/countries/{country}', [CountriesController::class, 'destroy'])->name('countries.destroy');
+});
