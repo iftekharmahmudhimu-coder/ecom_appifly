@@ -1,0 +1,234 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Brand;
+use App\Models\Category;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class PosController extends Controller
+{
+    public function index()
+    {
+        return view('admin.pos.index', [
+            'brands' => Brand::query()->orderBy('name')->get(['id', 'name']),
+            'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
+        ]);
+    }
+
+    public function products(Request $request)
+    {
+        $products = Product::query()
+            ->active()
+            ->with(['brand:id,name', 'category:id,name'])
+            ->when($request->filled('brand_id'), fn ($q) => $q->where('brand_id', $request->integer('brand_id')))
+            ->when($request->filled('category_id'), fn ($q) => $q->where('category_id', $request->integer('category_id')))
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $search = trim((string) $request->string('search'));
+                $q->where(function ($inner) use ($search) {
+                    $inner->where('name', 'like', "%{$search}%")
+                        ->orWhere('sku', 'like', "%{$search}%");
+                });
+            })
+            ->orderBy('name')
+            ->paginate(20);
+
+        $payload = $products->through(function ($product) {
+            $price = (float) ($product->discount_price ?: $product->price);
+            $regularPrice = (float) $product->price;
+            $discountPercent = $regularPrice > 0 && $price < $regularPrice
+                ? round((($regularPrice - $price) / $regularPrice) * 100, 2)
+                : 0;
+
+            return [
+                'id' => $product->id,
+                'name' => $product->name,
+                'sku' => $product->sku,
+                'price' => $price,
+                'regular_price' => $regularPrice,
+                'discount_percent' => $discountPercent,
+                'quantity' => (int) $product->quantity,
+                'sold' => 0,
+                'image' => $product->thumbnail ?: $product->image_url,
+                'brand' => $product->brand?->name,
+                'category' => $product->category?->name,
+            ];
+        });
+
+        return response()->json($payload);
+    }
+
+    public function customers(Request $request)
+    {
+        $term = trim((string) $request->string('search'));
+
+        $customers = User::query()
+            ->where(function ($query) use ($term) {
+                if ($term !== '') {
+                    $query->where('name', 'like', "%{$term}%")
+                        ->orWhere('phone', 'like', "%{$term}%")
+                        ->orWhere('userid', 'like', "%{$term}%");
+                }
+            })
+            ->where('can_access_admin_panel', false)
+            ->orderBy('name')
+            ->limit(15)
+            ->get(['id', 'name', 'phone', 'userid', 'email']);
+
+        return response()->json($customers);
+    }
+
+    public function storeCustomer(Request $request)
+    {
+        $validated = $request->validate([
+            'first_name' => ['required', 'string', 'max:100'],
+            'last_name' => ['nullable', 'string', 'max:100'],
+            'phone' => ['required', 'string', 'max:60', 'unique:users,phone'],
+            'email' => ['nullable', 'email', 'max:255', 'unique:users,email'],
+            'gender' => ['nullable', 'in:1,2,3'],
+        ]);
+
+        $fullName = trim($validated['first_name'] . ' ' . ($validated['last_name'] ?? ''));
+        $userId = preg_replace('/\D+/', '', $validated['phone']) ?: ('CUST' . random_int(10000, 99999));
+
+        while (User::query()->where('userid', $userId)->exists()) {
+            $userId = 'CUST' . random_int(100000, 999999);
+        }
+
+        $user = new User();
+        $user->name = $fullName;
+        $user->userid = $userId;
+        $user->phone = $validated['phone'];
+        $user->email = $validated['email'] ?? null;
+        $user->gender = isset($validated['gender']) ? (int) $validated['gender'] : null;
+        $user->is_active = true;
+        $user->can_access_admin_panel = false;
+        $user->password = Hash::make(Str::password(12));
+        $user->save();
+
+        return response()->json([
+            'id' => $user->id,
+            'name' => $user->name,
+            'phone' => $user->phone,
+            'userid' => $user->userid,
+            'email' => $user->email,
+        ]);
+    }
+
+    public function confirmOrder(Request $request)
+    {
+        $validated = $request->validate([
+            'customer_id' => ['required', 'exists:users,id'],
+            'payment_method' => ['required', 'string', 'max:100'],
+            'currency' => ['required', 'string', 'size:3'],
+            'discount_amount' => ['nullable', 'numeric', 'min:0'],
+            'vat_rate' => ['nullable', 'numeric', 'min:0'],
+            'gst_rate' => ['nullable', 'numeric', 'min:0'],
+            'notes' => ['nullable', 'string'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.product_id' => ['required', 'exists:products,id'],
+            'items.*.quantity' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $order = DB::transaction(function () use ($validated) {
+            $products = Product::query()
+                ->whereIn('id', collect($validated['items'])->pluck('product_id')->all())
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $items = [];
+            $subTotal = 0;
+
+            foreach ($validated['items'] as $item) {
+                $product = $products->get((int) $item['product_id']);
+                if (! $product || ! $product->is_active) {
+                    throw ValidationException::withMessages([
+                        'items' => ['One of the selected products is unavailable.'],
+                    ]);
+                }
+
+                $qty = (int) $item['quantity'];
+                if ($product->quantity < $qty) {
+                    throw ValidationException::withMessages([
+                        'items' => ["Insufficient stock for {$product->name}."],
+                    ]);
+                }
+
+                $unitPrice = (float) ($product->discount_price ?: $product->price);
+                $lineTotal = $unitPrice * $qty;
+                $subTotal += $lineTotal;
+
+                $items[] = [
+                    'product' => $product,
+                    'qty' => $qty,
+                    'unit_price' => $unitPrice,
+                    'line_total' => $lineTotal,
+                ];
+            }
+
+            $discount = min((float) ($validated['discount_amount'] ?? 0), $subTotal);
+            $taxableAmount = max($subTotal - $discount, 0);
+            $vatRate = (float) ($validated['vat_rate'] ?? 2);
+            $gstRate = (float) ($validated['gst_rate'] ?? 3);
+            $vatAmount = round(($taxableAmount * $vatRate) / 100, 2);
+            $gstAmount = round(($taxableAmount * $gstRate) / 100, 2);
+            $taxTotal = $vatAmount + $gstAmount;
+            $grandTotal = round($taxableAmount + $taxTotal, 2);
+
+            $order = Order::create([
+                'user_id' => (int) $validated['customer_id'],
+                'order_number' => Order::generateOrderNumber(),
+                'status' => 'pending',
+                'total_amount' => $grandTotal,
+                'currency' => strtoupper($validated['currency']),
+                'payment_method' => $validated['payment_method'],
+                'notes' => $validated['notes'] ?? null,
+            ]);
+
+            foreach ($items as $item) {
+                $item['product']->decrement('quantity', $item['qty']);
+
+                $order->items()->create([
+                    'product_id' => $item['product']->id,
+                    'product_name' => $item['product']->name,
+                    'sku' => $item['product']->sku,
+                    'quantity' => $item['qty'],
+                    'unit_price' => $item['unit_price'],
+                    'line_discount' => 0,
+                    'line_tax' => 0,
+                    'line_total' => round($item['line_total'], 2),
+                ]);
+            }
+
+            return [
+                'order' => $order,
+                'summary' => [
+                    'sub_total' => round($subTotal, 2),
+                    'discount' => round($discount, 2),
+                    'vat_amount' => $vatAmount,
+                    'gst_amount' => $gstAmount,
+                    'tax_total' => round($taxTotal, 2),
+                    'grand_total' => $grandTotal,
+                ],
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Order confirmed successfully.',
+            'order_id' => $order['order']->id,
+            'order_number' => $order['order']->order_number,
+            'summary' => $order['summary'],
+            'redirect' => route('admin.orders.show', $order['order']),
+        ]);
+    }
+}

@@ -19,6 +19,21 @@
 @php
     $cancel_url = $cancel_url ?? route('dashboard');
     $breadcrumb_items = [];
+    $buttonColorClasses = [
+        'primary' => 'bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-500',
+        'indigo' => 'bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-500',
+        'blue' => 'bg-blue-600 hover:bg-blue-700 focus:ring-blue-500',
+        'green' => 'bg-green-600 hover:bg-green-700 focus:ring-green-500',
+        'red' => 'bg-red-600 hover:bg-red-700 focus:ring-red-500',
+        'yellow' => 'bg-yellow-600 hover:bg-yellow-700 focus:ring-yellow-500',
+        'amber' => 'bg-amber-600 hover:bg-amber-700 focus:ring-amber-500',
+        'orange' => 'bg-orange-600 hover:bg-orange-700 focus:ring-orange-500',
+        'purple' => 'bg-purple-600 hover:bg-purple-700 focus:ring-purple-500',
+        'pink' => 'bg-pink-600 hover:bg-pink-700 focus:ring-pink-500',
+        'slate' => 'bg-slate-600 hover:bg-slate-700 focus:ring-slate-500',
+        'gray' => 'bg-gray-600 hover:bg-gray-700 focus:ring-gray-500',
+    ];
+    $submitButtonColorClass = $buttonColorClasses[$submit_color] ?? $buttonColorClasses['indigo'];
 
     if (is_array($breadcrumb) && count($breadcrumb) > 0) {
         $breadcrumb_items[] = ['label' => 'Dashboard', 'url' => route('dashboard')];
@@ -55,7 +70,7 @@
                 </div>
 
                 <div class="flex flex-wrap gap-3 border-t border-slate-200 pt-6">
-                    <button type="submit" class="inline-flex items-center rounded-lg bg-{{ $submit_color }}-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-{{ $submit_color }}-700">
+                    <button type="submit" class="inline-flex items-center rounded-lg px-5 py-2.5 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-offset-2 {{ $submitButtonColorClass }}">
                         <i class="fas fa-{{ $submit_icon ?? 'save' }} mr-2"></i>{{ $submit_text ?? 'Submit' }}
                     </button>
                     @if($show_cancel ?? true)

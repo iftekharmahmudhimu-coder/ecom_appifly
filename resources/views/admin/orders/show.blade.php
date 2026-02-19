@@ -49,6 +49,37 @@
             </dl>
         </div>
 
+        @if($order->items->count() > 0)
+            <div class="lg:col-span-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <h2 class="text-lg font-semibold text-slate-900">Order Items</h2>
+
+                <div class="mt-4 overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200">
+                        <thead class="bg-slate-50">
+                            <tr>
+                                <th class="px-4 py-2 text-left text-xs font-semibold uppercase text-slate-500">Product</th>
+                                <th class="px-4 py-2 text-left text-xs font-semibold uppercase text-slate-500">SKU</th>
+                                <th class="px-4 py-2 text-right text-xs font-semibold uppercase text-slate-500">Qty</th>
+                                <th class="px-4 py-2 text-right text-xs font-semibold uppercase text-slate-500">Unit Price</th>
+                                <th class="px-4 py-2 text-right text-xs font-semibold uppercase text-slate-500">Line Total</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 bg-white">
+                            @foreach($order->items as $item)
+                                <tr>
+                                    <td class="px-4 py-2 text-sm font-medium text-slate-800">{{ $item->product_name }}</td>
+                                    <td class="px-4 py-2 text-sm text-slate-600">{{ $item->sku ?: '-' }}</td>
+                                    <td class="px-4 py-2 text-right text-sm text-slate-700">{{ $item->quantity }}</td>
+                                    <td class="px-4 py-2 text-right text-sm text-slate-700">{{ $order->currency }} {{ number_format($item->unit_price, 2) }}</td>
+                                    <td class="px-4 py-2 text-right text-sm font-semibold text-slate-800">{{ $order->currency }} {{ number_format($item->line_total, 2) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endif
+
         @if($order->notes)
             <div class="lg:col-span-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 class="text-lg font-semibold text-slate-900">Notes</h2>

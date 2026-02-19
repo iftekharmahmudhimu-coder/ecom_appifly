@@ -58,11 +58,20 @@ class MenuSeeder extends Seeder
         ]);
         $orders->permissions()->sync([$permissions['manage_orders']->id]);
 
+        $pos = Menu::create([
+            'name' => 'POS',
+            'icon' => 'MonitorSmartphone',
+            'route' => 'admin.pos.index',
+            'order' => 4,
+            'is_active' => true,
+        ]);
+        $pos->permissions()->sync([$permissions['manage_orders']->id]);
+
         $products = Menu::create([
             'name' => 'Products',
             'icon' => 'Package',
             'route' => 'admin.products.index',
-            'order' => 4,
+            'order' => 5,
             'is_active' => true,
         ]);
         $products->permissions()->sync([$permissions['manage_products']->id]);
@@ -71,7 +80,7 @@ class MenuSeeder extends Seeder
             'name' => 'Settings',
             'icon' => 'Settings',
             'route' => 'admin.settings',
-            'order' => 5,
+            'order' => 6,
             'is_active' => true,
         ]);
         $settings->permissions()->sync([$permissions['manage_settings']->id]);
@@ -114,7 +123,7 @@ class MenuSeeder extends Seeder
             'name' => 'Menus',
             'icon' => 'Settings',
             'route' => 'admin.menus.index',
-            'order' => 6,
+            'order' => 7,
             'is_active' => true,
         ]);
         $menus->permissions()->sync([$permissions['manage_menus']->id]);
@@ -124,7 +133,7 @@ class MenuSeeder extends Seeder
             'name' => 'Permissions',
             'icon' => 'ShieldCheck',
             'route' => 'admin.permissions.index',
-            'order' => 7,
+            'order' => 8,
             'is_active' => true,
         ]);
         $permissions_menu->permissions()->sync([$permissions['manage_permissions']->id]);

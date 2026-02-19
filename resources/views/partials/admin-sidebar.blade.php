@@ -30,7 +30,7 @@
                     <button @click="open = !open" class="w-full flex items-center justify-between px-4 py-3 rounded-lg {{ $menu['is_active'] ? 'bg-indigo-500 text-white' : 'text-indigo-100 hover:bg-indigo-500/30' }} transition group">
                         <div class="flex items-center gap-3">
                             @if($menu['icon'])
-                                <i data-lucide="{{ $menu['icon'] }}" class="w-5 h-5"></i>
+                                <i data-lucide="{{ str($menu['icon'])->kebab() }}" class="w-5 h-5"></i>
                             @endif
                             <span class="font-medium">{{ $menu['name'] }}</span>
                         </div>
@@ -44,7 +44,7 @@
                         @foreach($menu['children'] as $submenu)
                             <a href="{{ $submenu['url'] }}" class="flex items-center gap-3 px-4 py-2 rounded-lg text-indigo-100 hover:bg-indigo-500/30 transition {{ $submenu['is_active'] ? 'bg-indigo-500 text-white' : '' }}">
                                 @if($submenu['icon'])
-                                    <i data-lucide="{{ $submenu['icon'] }}" class="w-4 h-4"></i>
+                                    <i data-lucide="{{ str($submenu['icon'])->kebab() }}" class="w-4 h-4"></i>
                                 @endif
                                 <span class="font-medium text-sm">{{ $submenu['name'] }}</span>
                             </a>
@@ -55,7 +55,7 @@
                 <!-- Simple Menu Item (No Submenu) -->
                 <a href="{{ $menu['url'] }}" class="flex items-center gap-3 px-4 py-3 rounded-lg {{ $menu['is_active'] ? 'bg-indigo-500 text-white' : 'text-indigo-100 hover:bg-indigo-500/30' }} transition group">
                     @if($menu['icon'])
-                        <i data-lucide="{{ $menu['icon'] }}" class="w-5 h-5"></i>
+                        <i data-lucide="{{ str($menu['icon'])->kebab() }}" class="w-5 h-5"></i>
                     @endif
                     <span class="font-medium">{{ $menu['name'] }}</span>
                 </a>
@@ -75,6 +75,13 @@
         <!-- Separator -->
         @if($menus->count() > 0)
             <div class="my-4 border-t border-indigo-500"></div>
+        @endif
+
+        @if(auth()->user()->is_superadmin || auth()->user()->can('manage_orders'))
+            <a href="{{ route('admin.pos.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-lg {{ request()->routeIs('admin.pos.*') ? 'bg-indigo-500 text-white' : 'text-indigo-100 hover:bg-indigo-500/30' }} transition group">
+                <i data-lucide="monitor-smartphone" class="w-5 h-5"></i>
+                <span class="font-medium">POS</span>
+            </a>
         @endif
 
         <!-- Menus Management Link (Fallback for superadmin/authorized users) -->
@@ -97,7 +104,3 @@
         </div>
     </div>
 </div>
-
-<script>
-    lucide.createIcons();
-</script>

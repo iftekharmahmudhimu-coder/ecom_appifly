@@ -27,7 +27,7 @@
         </div>
     @endif
 
-    <x-admin-datatable title="All Menus" id="menusTable"
+    <x-datatable title="All Menus" id="menusTable"
         data-url="{{ route('admin.menus.index') }}"
         data-columns='[{"data":"DT_RowIndex","orderable":false,"searchable":false},{"data":"name"},{"data":"icon"},{"data":"permissions","orderable":false,"searchable":false},{"data":"status","orderable":false,"searchable":false},{"data":"action","orderable":false,"searchable":false}]'
         data-order='[[1,"asc"]]'
@@ -42,7 +42,7 @@
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Actions</th>
             </tr>
         </thead>
-    </x-admin-datatable>
+    </x-datatable>
 </x-admin-layout>
 
 @push('scripts')
@@ -62,3 +62,4 @@
         }
     </script>
 @endpush
+

@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\SellersController;
 use App\Http\Controllers\Admin\CmsSettingsController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\PermissionsController;
+use App\Http\Controllers\Admin\PosController;
 use App\Http\Controllers\MenuController as AdminMenuController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +45,13 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('orders', OrdersController::class);
         Route::get('orders-data', [OrdersController::class, 'get_data'])->name('orders.get_data');
         Route::patch('orders/{order}/status', [OrdersController::class, 'update_status'])->name('orders.update_status');
+
+        // POS
+        Route::get('pos', [PosController::class, 'index'])->name('pos.index');
+        Route::get('pos/products', [PosController::class, 'products'])->name('pos.products');
+        Route::get('pos/customers', [PosController::class, 'customers'])->name('pos.customers');
+        Route::post('pos/customers', [PosController::class, 'storeCustomer'])->name('pos.customers.store');
+        Route::post('pos/confirm', [PosController::class, 'confirmOrder'])->name('pos.confirm');
 
         // Products Management
         Route::resource('products', ProductsController::class);

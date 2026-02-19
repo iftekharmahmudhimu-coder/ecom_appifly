@@ -69,40 +69,38 @@
     </div>
 
     <!-- Recent Orders Table -->
-    <x-admin-datatable title="Recent Orders">
-        <table id="ordersTable" class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
-                <tr>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Order ID</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Customer</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Amount</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Date</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Status</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Action</th>
+    <x-datatable title="Recent Orders" id="ordersTable" class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+            <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Order ID</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Customer</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Amount</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Date</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Status</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Action</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+            @foreach ($recentOrders as $order)
+                <tr class="hover:bg-gray-50 transition">
+                    <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $order['id'] }}</td>
+                    <td class="px-6 py-4 text-sm text-gray-700">{{ $order['customer'] }}</td>
+                    <td class="px-6 py-4 text-sm text-gray-900 font-semibold">{{ $order['amount'] }}</td>
+                    <td class="px-6 py-4 text-sm text-gray-600">{{ $order['date'] }}</td>
+                    <td class="px-6 py-4 text-sm">
+                        @if ($order['status'] === 'completed')
+                            <span class="px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">Completed</span>
+                        @elseif ($order['status'] === 'processing')
+                            <span class="px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">Processing</span>
+                        @else
+                            <span class="px-3 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">{{ ucfirst($order['status']) }}</span>
+                        @endif
+                    </td>
+                    <td class="px-6 py-4 text-sm">
+                        <a href="#" class="text-indigo-600 hover:text-indigo-900">View</a>
+                    </td>
                 </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-200">
-                @foreach ($recentOrders as $order)
-                    <tr class="hover:bg-gray-50 transition">
-                        <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $order['id'] }}</td>
-                        <td class="px-6 py-4 text-sm text-gray-700">{{ $order['customer'] }}</td>
-                        <td class="px-6 py-4 text-sm text-gray-900 font-semibold">{{ $order['amount'] }}</td>
-                        <td class="px-6 py-4 text-sm text-gray-600">{{ $order['date'] }}</td>
-                        <td class="px-6 py-4 text-sm">
-                            @if ($order['status'] === 'completed')
-                                <span class="px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">Completed</span>
-                            @elseif ($order['status'] === 'processing')
-                                <span class="px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">Processing</span>
-                            @else
-                                <span class="px-3 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">{{ ucfirst($order['status']) }}</span>
-                            @endif
-                        </td>
-                        <td class="px-6 py-4 text-sm">
-                            <a href="#" class="text-indigo-600 hover:text-indigo-900">View</a>
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </x-admin-datatable>
+            @endforeach
+        </tbody>
+    </x-datatable>
 </x-admin-layout>

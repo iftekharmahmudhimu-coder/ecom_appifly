@@ -19,7 +19,7 @@
         </div>
     </div>
 
-    <x-admin-datatable title="{{ $title ?? 'List' }}" :id="$table_id"
+    <x-datatable title="{{ $title ?? 'List' }}" :id="$table_id"
         data-url="{{ $url }}"
         data-columns="{{ json_encode($columns) }}"
         data-server-side="true"
@@ -34,7 +34,7 @@
                 @endforeach
             </tr>
         </thead>
-    </x-admin-datatable>
+    </x-datatable>
 
     <x-modal name="country-modal" focusable data-modal-edit="country-modal" data-store-route="{{ route('admin.countries.store') }}" data-update-route-base="{{ url('/admin/countries') }}">
         <form method="POST" action="{{ route('admin.countries.store') }}" class="p-6">
@@ -187,4 +187,5 @@ $(document).ready(function() {
 });
 </script>
 @endpush
+
 

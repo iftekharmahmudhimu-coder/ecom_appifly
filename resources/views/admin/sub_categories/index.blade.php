@@ -12,7 +12,7 @@
         <div>{!! $action_button ?? '' !!}</div>
     </div>
 
-    <x-admin-datatable title="{{ $title ?? 'List' }}" :id="$table_id"
+    <x-datatable title="{{ $title ?? 'List' }}" :id="$table_id"
         data-url="{{ $url }}"
         :data-columns="json_encode($columns)"
         :data-order="json_encode($order ?? [[0, 'desc']])"
@@ -26,10 +26,11 @@
                 @endforeach
             </tr>
         </thead>
-    </x-admin-datatable>
+    </x-datatable>
 
 </x-admin-layout>
 
 @push('styles')
 @endpush
+
 

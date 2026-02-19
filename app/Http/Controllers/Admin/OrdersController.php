@@ -136,7 +136,7 @@ class OrdersController extends Controller
      */
     public function show(Order $order)
     {
-        $order->load('user');
+        $order->load(['user', 'items.product']);
         return view('admin.orders.show', compact('order'));
     }
 

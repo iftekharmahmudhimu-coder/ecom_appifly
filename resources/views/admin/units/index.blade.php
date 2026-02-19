@@ -25,7 +25,7 @@
         </div>
     </div>
 
-    <x-admin-datatable title="{{ $title ?? 'List' }}" :id="$table_id"
+    <x-datatable title="{{ $title ?? 'List' }}" :id="$table_id"
         data-url="{{ $url }}"
         :data-columns="json_encode($columns)"
         :data-order="json_encode($order ?? [[0, 'desc']])"
@@ -39,7 +39,7 @@
                 @endforeach
             </tr>
         </thead>
-    </x-admin-datatable>
+    </x-datatable>
 
     <!-- Dynamic Modal Component (fields supplied here) -->
     <x-dynamic-modal name="unit-modal" title="Add Unit" :action="route('admin.units.store')" method="POST" submitText="Add Unit" submitColor="blue"
@@ -184,3 +184,4 @@ $(document).ready(function() {
     });
 });
 </script>
+
