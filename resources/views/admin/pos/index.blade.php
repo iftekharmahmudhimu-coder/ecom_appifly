@@ -108,7 +108,19 @@
                         <button id="incQtyBtn" class="rounded-lg bg-slate-100 px-6 py-3 text-2xl">+</button>
                     </div>
 
-                    <button id="confirmAddToCartBtn" class="mt-10 w-full rounded-lg bg-pink-600 px-4 py-4 text-2xl font-semibold text-white hover:bg-pink-700">Confirm</button>                </div>
+                    <div class="mt-6 space-y-4">
+                        <div>
+                            <p class="mb-2 text-sm font-semibold text-slate-700">Size</p>
+                            <div id="modalSizesWrap" class="flex flex-wrap gap-2"></div>
+                        </div>
+                        <div>
+                            <p class="mb-2 text-sm font-semibold text-slate-700">Color</p>
+                            <div id="modalColorsWrap" class="flex flex-wrap gap-2"></div>
+                        </div>
+                    </div>
+
+                    <button id="confirmAddToCartBtn" class="mt-10 w-full rounded-lg bg-pink-600 px-4 py-4 text-2xl font-semibold text-white hover:bg-pink-700">Confirm</button>
+                </div>
             </div>
         </div>
     </div>
@@ -170,6 +182,8 @@
                 cart: [],
                 activeProduct: null,
                 activeQty: 1,
+                activeColorId: null,
+                activeSizeId: null,
                 customer: null,
                 vatRate: 2,
                 gstRate: 3,
@@ -251,9 +265,69 @@
                 document.getElementById('modalRegularPrice').textContent = product.regular_price > product.price ? fmt(product.regular_price) : '';
                 document.getElementById('modalDiscountBadge').textContent = product.discount_percent > 0 ? `${product.discount_percent}% OFF` : '';
                 document.getElementById('modalQty').textContent = String(state.activeQty);
+                renderVariantOptions(product);
 
                 document.getElementById('productModal').classList.remove('hidden');
                 document.getElementById('productModal').classList.add('flex');
+            }
+
+            function renderVariantOptions(product) {
+                const colorsWrap = document.getElementById('modalColorsWrap');
+                const sizesWrap = document.getElementById('modalSizesWrap');
+                const colors = product.colors || [];
+                const sizes = product.sizes || [];
+
+                if (colors.length) {
+                    const hasActiveColor = state.activeColorId && colors.some((c) => c.id === state.activeColorId);
+                    state.activeColorId = hasActiveColor ? state.activeColorId : colors[0].id;
+                } else {
+                    state.activeColorId = null;
+                }
+
+                if (sizes.length) {
+                    const hasActiveSize = state.activeSizeId && sizes.some((s) => s.id === state.activeSizeId);
+                    state.activeSizeId = hasActiveSize ? state.activeSizeId : sizes[0].id;
+                } else {
+                    state.activeSizeId = null;
+                }
+
+                if (sizes.length) {
+                    sizesWrap.innerHTML = sizes.map((s) => `
+                        <button type="button" data-size-id="${s.id}" class="variant-size-btn rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold ${s.id === state.activeSizeId ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'text-slate-700'}">${s.name}${Number(s.extra_price || 0) > 0 ? ` (+${fmt(s.extra_price)})` : ''}</button>
+                    `).join('');
+                } else {
+                    sizesWrap.innerHTML = '<span class="text-sm text-slate-400">No sizes</span>';
+                }
+
+                if (colors.length) {
+                    colorsWrap.innerHTML = colors.map((c) => `
+                        <button type="button" data-color-id="${c.id}" class="variant-color-btn rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold ${c.id === state.activeColorId ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'text-slate-700'}">${c.name}${Number(c.extra_price || 0) > 0 ? ` (+${fmt(c.extra_price)})` : ''}</button>
+                    `).join('');
+                } else {
+                    colorsWrap.innerHTML = '<span class="text-sm text-slate-400">No colors</span>';
+                }
+
+                sizesWrap.querySelectorAll('[data-size-id]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        state.activeSizeId = Number(btn.dataset.sizeId);
+                        renderVariantOptions(state.activeProduct);
+                    });
+                });
+
+                colorsWrap.querySelectorAll('[data-color-id]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        state.activeColorId = Number(btn.dataset.colorId);
+                        renderVariantOptions(state.activeProduct);
+                    });
+                });
+
+                const selectedColor = colors.find((c) => c.id === state.activeColorId);
+                const selectedSize = sizes.find((s) => s.id === state.activeSizeId);
+                const modalPrice = Number(product.price || 0) + Number(selectedColor?.extra_price || 0) + Number(selectedSize?.extra_price || 0);
+                const modalRegularPrice = Number(product.regular_price || 0) + Number(selectedColor?.extra_price || 0) + Number(selectedSize?.extra_price || 0);
+
+                document.getElementById('modalProductPrice').textContent = fmt(modalPrice);
+                document.getElementById('modalRegularPrice').textContent = modalRegularPrice > modalPrice ? fmt(modalRegularPrice) : '';
             }
 
             function closeProductModal() {
@@ -261,20 +335,37 @@
                 document.getElementById('productModal').classList.remove('flex');
                 state.activeProduct = null;
                 state.activeQty = 1;
+                state.activeColorId = null;
+                state.activeSizeId = null;
             }
 
             function addToCart() {
                 if (!state.activeProduct) return;
 
-                const existing = state.cart.find((item) => item.product_id === state.activeProduct.id);
+                const existing = state.cart.find((item) =>
+                    item.product_id === state.activeProduct.id &&
+                    (item.color_id || null) === (state.activeColorId || null) &&
+                    (item.size_id || null) === (state.activeSizeId || null)
+                );
+
+                const selectedColor = (state.activeProduct.colors || []).find((x) => x.id === state.activeColorId) || null;
+                const selectedSize = (state.activeProduct.sizes || []).find((x) => x.id === state.activeSizeId) || null;
+                const colorExtra = Number(selectedColor?.extra_price || 0);
+                const sizeExtra = Number(selectedSize?.extra_price || 0);
+                const finalPrice = Number(state.activeProduct.price) + colorExtra + sizeExtra;
+
                 if (existing) {
                     existing.quantity += state.activeQty;
                 } else {
                     state.cart.push({
                         product_id: state.activeProduct.id,
+                        color_id: state.activeColorId,
+                        size_id: state.activeSizeId,
                         name: state.activeProduct.name,
+                        color_name: selectedColor ? selectedColor.name : null,
+                        size_name: selectedSize ? selectedSize.name : null,
                         sku: state.activeProduct.sku || '',
-                        price: Number(state.activeProduct.price),
+                        price: finalPrice,
                         regular_price: Number(state.activeProduct.regular_price),
                         image: state.activeProduct.image,
                         quantity: state.activeQty,
@@ -296,6 +387,7 @@
                                 <img src="${item.image || 'https://placehold.co/80x80?text=No+Image'}" class="h-16 w-16 rounded object-cover bg-slate-50" alt="${item.name}">
                                 <div class="min-w-0 flex-1">
                                     <p class="truncate font-semibold text-slate-800">${item.name}</p>
+                                    <p class="text-xs text-slate-500">${item.color_name || '-'} | ${item.size_name || '-'}</p>
                                     <p class="text-sm text-blue-700">${fmt(item.price)} ${item.regular_price > item.price ? `<span class="text-slate-400 line-through">${fmt(item.regular_price)}</span>` : ''}</p>
                                     <div class="mt-2 flex items-center gap-2">
                                         <button type="button" data-action="dec" data-id="${item.product_id}" class="rounded bg-slate-100 px-2">-</button>
@@ -433,7 +525,12 @@
                     vat_rate: state.vatRate,
                     gst_rate: state.gstRate,
                     notes: isDraft ? 'Created as draft from POS' : 'Confirmed from POS',
-                    items: state.cart.map((item) => ({ product_id: item.product_id, quantity: item.quantity })),
+                    items: state.cart.map((item) => ({
+                        product_id: item.product_id,
+                        color_id: item.color_id,
+                        size_id: item.size_id,
+                        quantity: item.quantity
+                    })),
                 };
 
                 const res = await fetch(`{{ route('admin.pos.confirm') }}`, {

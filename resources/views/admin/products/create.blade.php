@@ -67,14 +67,35 @@
                         </select>
                     </div>
 
-                    <div>
-                        <label for="color_id" class="mb-1 block text-sm font-semibold text-slate-700">Select Color</label>
-                        <select id="color_id" name="color_id" class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
-                            <option value="">Select Color</option>
-                            @foreach($colors as $color)
-                                <option value="{{ $color->id }}" @selected(old('color_id') == $color->id)>{{ $color->name }}</option>
-                            @endforeach
-                        </select>
+                    <div class="md:col-span-3 rounded-xl border border-slate-200 p-4">
+                        <h3 class="text-lg font-semibold text-slate-900">Color wise extra price</h3>
+                        <div class="mt-3 overflow-x-auto">
+                            <table class="min-w-full text-sm">
+                                <thead>
+                                    <tr class="text-left text-slate-600">
+                                        <th class="py-2">Name</th>
+                                        <th class="py-2">Extra Price</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    @php $oldColorIds = collect(old('color_ids', []))->map(fn($id) => (int) $id); @endphp
+                                    @foreach($colors as $color)
+                                        @php $checked = $oldColorIds->contains($color->id); @endphp
+                                        <tr>
+                                            <td class="py-2">
+                                                <label class="inline-flex items-center gap-2">
+                                                    <input type="checkbox" class="variant-toggle h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500" data-target="color-extra-{{ $color->id }}" name="color_ids[]" value="{{ $color->id }}" @checked($checked)>
+                                                    <span>{{ $color->name }}</span>
+                                                </label>
+                                            </td>
+                                            <td class="py-2">
+                                                <input id="color-extra-{{ $color->id }}" name="color_extra_prices[{{ $color->id }}]" type="number" min="0" step="0.01" value="{{ old('color_extra_prices.' . $color->id, 0) }}" class="w-40 rounded-lg border border-slate-300 px-3 py-2 text-sm" @disabled(!$checked)>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
 
                     <div>
@@ -87,14 +108,35 @@
                         </select>
                     </div>
 
-                    <div>
-                        <label for="size_id" class="mb-1 block text-sm font-semibold text-slate-700">Select Size</label>
-                        <select id="size_id" name="size_id" class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
-                            <option value="">Select Size</option>
-                            @foreach($sizes as $size)
-                                <option value="{{ $size->id }}" @selected(old('size_id') == $size->id)>{{ $size->name }}</option>
-                            @endforeach
-                        </select>
+                    <div class="md:col-span-3 rounded-xl border border-slate-200 p-4">
+                        <h3 class="text-lg font-semibold text-slate-900">Size wise extra price</h3>
+                        <div class="mt-3 overflow-x-auto">
+                            <table class="min-w-full text-sm">
+                                <thead>
+                                    <tr class="text-left text-slate-600">
+                                        <th class="py-2">Size</th>
+                                        <th class="py-2">Extra Price</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    @php $oldSizeIds = collect(old('size_ids', []))->map(fn($id) => (int) $id); @endphp
+                                    @foreach($sizes as $size)
+                                        @php $checked = $oldSizeIds->contains($size->id); @endphp
+                                        <tr>
+                                            <td class="py-2">
+                                                <label class="inline-flex items-center gap-2">
+                                                    <input type="checkbox" class="variant-toggle h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500" data-target="size-extra-{{ $size->id }}" name="size_ids[]" value="{{ $size->id }}" @checked($checked)>
+                                                    <span>{{ $size->name }}</span>
+                                                </label>
+                                            </td>
+                                            <td class="py-2">
+                                                <input id="size-extra-{{ $size->id }}" name="size_extra_prices[{{ $size->id }}]" type="number" min="0" step="0.01" value="{{ old('size_extra_prices.' . $size->id, 0) }}" class="w-40 rounded-lg border border-slate-300 px-3 py-2 text-sm" @disabled(!$checked)>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
 
                     <div>
@@ -334,6 +376,15 @@ document.addEventListener('DOMContentLoaded', function () {
             generateSku();
         });
     }
+
+    document.querySelectorAll('.variant-toggle').forEach(function (checkbox) {
+        checkbox.addEventListener('change', function () {
+            const target = document.getElementById(checkbox.dataset.target);
+            if (!target) return;
+            target.disabled = !checkbox.checked;
+            if (!checkbox.checked) target.value = '0';
+        });
+    });
 
     updateMargin();
     toggleVideoInputs();

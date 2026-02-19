@@ -51,8 +51,26 @@
                 <div class="flex justify-between gap-4"><dt class="text-slate-500">Category</dt><dd class="font-medium text-slate-900">{{ $product->category?->name ?? 'N/A' }}</dd></div>
                 <div class="flex justify-between gap-4"><dt class="text-slate-500">Sub Category</dt><dd class="font-medium text-slate-900">{{ $product->sub_category?->name ?? 'N/A' }}</dd></div>
                 <div class="flex justify-between gap-4"><dt class="text-slate-500">Brand</dt><dd class="font-medium text-slate-900">{{ $product->brand?->name ?? 'N/A' }}</dd></div>
-                <div class="flex justify-between gap-4"><dt class="text-slate-500">Color</dt><dd class="font-medium text-slate-900">{{ $product->color?->name ?? 'N/A' }}</dd></div>
-                <div class="flex justify-between gap-4"><dt class="text-slate-500">Size</dt><dd class="font-medium text-slate-900">{{ $product->size?->name ?? 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4">
+                    <dt class="text-slate-500">Colors</dt>
+                    <dd class="font-medium text-slate-900 text-right">
+                        @if($product->colors->count())
+                            {{ $product->colors->pluck('name')->join(', ') }}
+                        @else
+                            {{ $product->color?->name ?? 'N/A' }}
+                        @endif
+                    </dd>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <dt class="text-slate-500">Sizes</dt>
+                    <dd class="font-medium text-slate-900 text-right">
+                        @if($product->sizes->count())
+                            {{ $product->sizes->pluck('name')->join(', ') }}
+                        @else
+                            {{ $product->size?->name ?? 'N/A' }}
+                        @endif
+                    </dd>
+                </div>
                 <div class="flex justify-between gap-4"><dt class="text-slate-500">Seller</dt><dd class="font-medium text-slate-900">{{ $product->seller?->shop_name ?? 'N/A' }}</dd></div>
             </dl>
         </div>

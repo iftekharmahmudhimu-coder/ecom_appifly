@@ -113,11 +113,31 @@ class Product extends Model
     }
 
     /**
+     * Get all available colors for this product.
+     */
+    public function colors()
+    {
+        return $this->belongsToMany(Color::class, 'product_color')
+            ->withPivot('extra_price')
+            ->withTimestamps();
+    }
+
+    /**
      * Get the size of this product
      */
     public function size()
     {
         return $this->belongsTo(Size::class);
+    }
+
+    /**
+     * Get all available sizes for this product.
+     */
+    public function sizes()
+    {
+        return $this->belongsToMany(Size::class, 'product_size')
+            ->withPivot('extra_price')
+            ->withTimestamps();
     }
 
     /**

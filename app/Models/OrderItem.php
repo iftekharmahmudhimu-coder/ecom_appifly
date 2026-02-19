@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Color;
+use App\Models\Size;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -12,8 +14,12 @@ class OrderItem extends Model
     protected $fillable = [
         'order_id',
         'product_id',
+        'color_id',
+        'size_id',
         'product_name',
         'sku',
+        'color_name',
+        'size_name',
         'quantity',
         'unit_price',
         'line_discount',
@@ -36,5 +42,15 @@ class OrderItem extends Model
     public function product()
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function color()
+    {
+        return $this->belongsTo(Color::class);
+    }
+
+    public function size()
+    {
+        return $this->belongsTo(Size::class);
     }
 }

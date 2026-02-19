@@ -67,7 +67,7 @@ class ProductsController extends Controller
      */
     public function get_data(Request $request)
     {
-        $products = Product::with(['category', 'sub_category', 'brand', 'color', 'size', 'unit', 'seller'])
+        $products = Product::with(['category', 'sub_category', 'brand', 'color', 'size', 'colors', 'sizes', 'unit', 'seller'])
             ->latest();
 
         return DataTables::of($products)
@@ -165,7 +165,15 @@ class ProductsController extends Controller
             'category_id' => ['nullable', 'exists:categories,id'],
             'sub_category_id' => ['nullable', 'exists:sub_categories,id'],
             'brand_id' => ['nullable', 'exists:brands,id'],
+            'color_ids' => ['nullable', 'array'],
+            'color_ids.*' => ['integer', 'exists:colors,id'],
+            'color_extra_prices' => ['nullable', 'array'],
+            'color_extra_prices.*' => ['nullable', 'numeric', 'min:0'],
             'color_id' => ['nullable', 'exists:colors,id'],
+            'size_ids' => ['nullable', 'array'],
+            'size_ids.*' => ['integer', 'exists:sizes,id'],
+            'size_extra_prices' => ['nullable', 'array'],
+            'size_extra_prices.*' => ['nullable', 'numeric', 'min:0'],
             'size_id' => ['nullable', 'exists:sizes,id'],
             'unit_id' => ['nullable', 'exists:units,id'],
             'seller_id' => ['nullable', 'exists:sellers,id'],
@@ -182,6 +190,10 @@ class ProductsController extends Controller
         try {
             $validated['is_active'] = $request->boolean('is_active');
             $validated['min_order_qty'] = $validated['min_order_qty'] ?? 1;
+            $validated['color_ids'] = array_values(array_unique(array_filter($validated['color_ids'] ?? [])));
+            $validated['size_ids'] = array_values(array_unique(array_filter($validated['size_ids'] ?? [])));
+            $validated['color_id'] = $validated['color_ids'][0] ?? ($validated['color_id'] ?? null);
+            $validated['size_id'] = $validated['size_ids'][0] ?? ($validated['size_id'] ?? null);
 
             $thumbnail = $this->fileUploadService->uploadImage($request->file('thumbnail_file'), 'products/thumbnails');
             if ($thumbnail) {
@@ -202,7 +214,23 @@ class ProductsController extends Controller
             }
 
             unset($validated['thumbnail_file'], $validated['additional_thumbnail_file'], $validated['video_file']);
-            Product::create($this->filterByExistingProductColumns($validated));
+            $product = Product::create($this->filterByExistingProductColumns($validated));
+            $colorSync = [];
+            foreach ($validated['color_ids'] as $colorId) {
+                $colorSync[$colorId] = [
+                    'extra_price' => (float) ($validated['color_extra_prices'][$colorId] ?? 0),
+                ];
+            }
+
+            $sizeSync = [];
+            foreach ($validated['size_ids'] as $sizeId) {
+                $sizeSync[$sizeId] = [
+                    'extra_price' => (float) ($validated['size_extra_prices'][$sizeId] ?? 0),
+                ];
+            }
+
+            $product->colors()->sync($colorSync);
+            $product->sizes()->sync($sizeSync);
             return redirect()->route('admin.products.index')
                 ->with('success', 'Product created successfully');
         } catch (\Exception $e) {
@@ -217,7 +245,7 @@ class ProductsController extends Controller
      */
     public function show(Product $product)
     {
-        $product->load(['category', 'sub_category', 'brand', 'color', 'size', 'unit']);
+        $product->load(['category', 'sub_category', 'brand', 'color', 'size', 'colors', 'sizes', 'unit']);
         return view('admin.products.show', compact('product'));
     }
 
@@ -226,7 +254,7 @@ class ProductsController extends Controller
      */
     public function edit(Product $product)
     {
-        $product->load(['category', 'sub_category', 'brand', 'color', 'size', 'unit', 'seller']);
+        $product->load(['category', 'sub_category', 'brand', 'color', 'size', 'colors', 'sizes', 'unit', 'seller']);
         $categories = Category::active()->get();
         $sub_categories = $product->category_id
             ? SubCategory::where('category_id', $product->category_id)->active()->get()
@@ -267,7 +295,15 @@ class ProductsController extends Controller
             'category_id' => ['nullable', 'exists:categories,id'],
             'sub_category_id' => ['nullable', 'exists:sub_categories,id'],
             'brand_id' => ['nullable', 'exists:brands,id'],
+            'color_ids' => ['nullable', 'array'],
+            'color_ids.*' => ['integer', 'exists:colors,id'],
+            'color_extra_prices' => ['nullable', 'array'],
+            'color_extra_prices.*' => ['nullable', 'numeric', 'min:0'],
             'color_id' => ['nullable', 'exists:colors,id'],
+            'size_ids' => ['nullable', 'array'],
+            'size_ids.*' => ['integer', 'exists:sizes,id'],
+            'size_extra_prices' => ['nullable', 'array'],
+            'size_extra_prices.*' => ['nullable', 'numeric', 'min:0'],
             'size_id' => ['nullable', 'exists:sizes,id'],
             'unit_id' => ['nullable', 'exists:units,id'],
             'seller_id' => ['nullable', 'exists:sellers,id'],
@@ -284,6 +320,10 @@ class ProductsController extends Controller
         try {
             $validated['is_active'] = $request->boolean('is_active');
             $validated['min_order_qty'] = $validated['min_order_qty'] ?? 1;
+            $validated['color_ids'] = array_values(array_unique(array_filter($validated['color_ids'] ?? [])));
+            $validated['size_ids'] = array_values(array_unique(array_filter($validated['size_ids'] ?? [])));
+            $validated['color_id'] = $validated['color_ids'][0] ?? ($validated['color_id'] ?? null);
+            $validated['size_id'] = $validated['size_ids'][0] ?? ($validated['size_id'] ?? null);
 
             $thumbnail = $this->fileUploadService->uploadImage($request->file('thumbnail_file'), 'products/thumbnails');
             if ($thumbnail) {
@@ -308,6 +348,22 @@ class ProductsController extends Controller
 
             unset($validated['thumbnail_file'], $validated['additional_thumbnail_file'], $validated['video_file']);
             $product->update($this->filterByExistingProductColumns($validated));
+            $colorSync = [];
+            foreach ($validated['color_ids'] as $colorId) {
+                $colorSync[$colorId] = [
+                    'extra_price' => (float) ($validated['color_extra_prices'][$colorId] ?? 0),
+                ];
+            }
+
+            $sizeSync = [];
+            foreach ($validated['size_ids'] as $sizeId) {
+                $sizeSync[$sizeId] = [
+                    'extra_price' => (float) ($validated['size_extra_prices'][$sizeId] ?? 0),
+                ];
+            }
+
+            $product->colors()->sync($colorSync);
+            $product->sizes()->sync($sizeSync);
             return redirect()->route('admin.products.show', $product)
                 ->with('success', 'Product updated successfully');
         } catch (\Exception $e) {

@@ -59,6 +59,8 @@
                             <tr>
                                 <th class="px-4 py-2 text-left text-xs font-semibold uppercase text-slate-500">Product</th>
                                 <th class="px-4 py-2 text-left text-xs font-semibold uppercase text-slate-500">SKU</th>
+                                <th class="px-4 py-2 text-left text-xs font-semibold uppercase text-slate-500">Color</th>
+                                <th class="px-4 py-2 text-left text-xs font-semibold uppercase text-slate-500">Size</th>
                                 <th class="px-4 py-2 text-right text-xs font-semibold uppercase text-slate-500">Qty</th>
                                 <th class="px-4 py-2 text-right text-xs font-semibold uppercase text-slate-500">Unit Price</th>
                                 <th class="px-4 py-2 text-right text-xs font-semibold uppercase text-slate-500">Line Total</th>
@@ -69,6 +71,8 @@
                                 <tr>
                                     <td class="px-4 py-2 text-sm font-medium text-slate-800">{{ $item->product_name }}</td>
                                     <td class="px-4 py-2 text-sm text-slate-600">{{ $item->sku ?: '-' }}</td>
+                                    <td class="px-4 py-2 text-sm text-slate-600">{{ $item->color_name ?: '-' }}</td>
+                                    <td class="px-4 py-2 text-sm text-slate-600">{{ $item->size_name ?: '-' }}</td>
                                     <td class="px-4 py-2 text-right text-sm text-slate-700">{{ $item->quantity }}</td>
                                     <td class="px-4 py-2 text-right text-sm text-slate-700">{{ $order->currency }} {{ number_format($item->unit_price, 2) }}</td>
                                     <td class="px-4 py-2 text-right text-sm font-semibold text-slate-800">{{ $order->currency }} {{ number_format($item->line_total, 2) }}</td>

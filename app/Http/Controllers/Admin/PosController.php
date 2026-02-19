@@ -28,7 +28,7 @@ class PosController extends Controller
     {
         $products = Product::query()
             ->active()
-            ->with(['brand:id,name', 'category:id,name'])
+            ->with(['brand:id,name', 'category:id,name', 'colors:id,name', 'sizes:id,name', 'color:id,name', 'size:id,name'])
             ->when($request->filled('brand_id'), fn ($q) => $q->where('brand_id', $request->integer('brand_id')))
             ->when($request->filled('category_id'), fn ($q) => $q->where('category_id', $request->integer('category_id')))
             ->when($request->filled('search'), function ($q) use ($request) {
@@ -60,6 +60,28 @@ class PosController extends Controller
                 'image' => $product->thumbnail ?: $product->image_url,
                 'brand' => $product->brand?->name,
                 'category' => $product->category?->name,
+                'colors' => $product->colors->count()
+                    ? $product->colors->map(fn ($c) => [
+                        'id' => $c->id,
+                        'name' => $c->name,
+                        'extra_price' => (float) ($c->pivot->extra_price ?? 0),
+                    ])->values()->all()
+                    : ($product->color ? [[
+                        'id' => $product->color->id,
+                        'name' => $product->color->name,
+                        'extra_price' => 0,
+                    ]] : []),
+                'sizes' => $product->sizes->count()
+                    ? $product->sizes->map(fn ($s) => [
+                        'id' => $s->id,
+                        'name' => $s->name,
+                        'extra_price' => (float) ($s->pivot->extra_price ?? 0),
+                    ])->values()->all()
+                    : ($product->size ? [[
+                        'id' => $product->size->id,
+                        'name' => $product->size->name,
+                        'extra_price' => 0,
+                    ]] : []),
             ];
         });
 
@@ -135,11 +157,14 @@ class PosController extends Controller
             'notes' => ['nullable', 'string'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'exists:products,id'],
+            'items.*.color_id' => ['nullable', 'exists:colors,id'],
+            'items.*.size_id' => ['nullable', 'exists:sizes,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
         ]);
 
         $order = DB::transaction(function () use ($validated) {
             $products = Product::query()
+                ->with(['colors:id,name', 'sizes:id,name', 'color:id,name', 'size:id,name'])
                 ->whereIn('id', collect($validated['items'])->pluck('product_id')->all())
                 ->lockForUpdate()
                 ->get()
@@ -157,19 +182,49 @@ class PosController extends Controller
                 }
 
                 $qty = (int) $item['quantity'];
+                $colorId = isset($item['color_id']) ? (int) $item['color_id'] : null;
+                $sizeId = isset($item['size_id']) ? (int) $item['size_id'] : null;
+
+                if ($colorId && ! $product->colors()->where('colors.id', $colorId)->exists() && $product->color_id !== $colorId) {
+                    throw ValidationException::withMessages([
+                        'items' => ["Selected color is not valid for {$product->name}."],
+                    ]);
+                }
+
+                if ($sizeId && ! $product->sizes()->where('sizes.id', $sizeId)->exists() && $product->size_id !== $sizeId) {
+                    throw ValidationException::withMessages([
+                        'items' => ["Selected size is not valid for {$product->name}."],
+                    ]);
+                }
+
+                $selectedColor = $colorId
+                    ? ($product->colors->firstWhere('id', $colorId) ?: ($product->color && $product->color->id === $colorId ? $product->color : null))
+                    : null;
+
+                $selectedSize = $sizeId
+                    ? ($product->sizes->firstWhere('id', $sizeId) ?: ($product->size && $product->size->id === $sizeId ? $product->size : null))
+                    : null;
+
+                $colorExtra = (float) ($selectedColor?->pivot?->extra_price ?? 0);
+                $sizeExtra = (float) ($selectedSize?->pivot?->extra_price ?? 0);
+
                 if ($product->quantity < $qty) {
                     throw ValidationException::withMessages([
                         'items' => ["Insufficient stock for {$product->name}."],
                     ]);
                 }
 
-                $unitPrice = (float) ($product->discount_price ?: $product->price);
+                $unitPrice = (float) ($product->discount_price ?: $product->price) + $colorExtra + $sizeExtra;
                 $lineTotal = $unitPrice * $qty;
                 $subTotal += $lineTotal;
 
                 $items[] = [
                     'product' => $product,
                     'qty' => $qty,
+                    'color_id' => $selectedColor?->id,
+                    'size_id' => $selectedSize?->id,
+                    'color_name' => $selectedColor?->name,
+                    'size_name' => $selectedSize?->name,
                     'unit_price' => $unitPrice,
                     'line_total' => $lineTotal,
                 ];
@@ -199,8 +254,12 @@ class PosController extends Controller
 
                 $order->items()->create([
                     'product_id' => $item['product']->id,
+                    'color_id' => $item['color_id'],
+                    'size_id' => $item['size_id'],
                     'product_name' => $item['product']->name,
                     'sku' => $item['product']->sku,
+                    'color_name' => $item['color_name'],
+                    'size_name' => $item['size_name'],
                     'quantity' => $item['qty'],
                     'unit_price' => $item['unit_price'],
                     'line_discount' => 0,
