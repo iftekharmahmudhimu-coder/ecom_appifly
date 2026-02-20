@@ -5,11 +5,15 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Seller;
 use App\Models\User;
+use App\Services\FileUploadService;
 use Illuminate\Http\Request;
+use Throwable;
 use Yajra\DataTables\Facades\DataTables;
 
 class SellersController extends Controller
 {
+    public function __construct(private readonly FileUploadService $fileUploadService) {}
+
     /**
      * Display a listing of the sellers.
      */
@@ -113,13 +117,29 @@ class SellersController extends Controller
             'bank_name' => 'nullable|string|max:255',
             'commission_rate' => 'nullable|numeric|min:0|max:100',
             'logo_url' => 'nullable|string',
+            'banner_url' => 'nullable|string',
+            'logo_file' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'banner_file' => 'required|image|mimes:jpg,jpeg,png,webp|max:8192',
         ]);
 
-        $validated['is_active'] = $request->boolean('is_active');
+        try {
+            if ($request->hasFile('logo_file')) {
+                $validated['logo_url'] = $this->fileUploadService->uploadImage($request->file('logo_file'), 'sellers/logos');
+            }
 
-        Seller::create($validated);
+            if ($request->hasFile('banner_file')) {
+                $validated['banner_url'] = $this->fileUploadService->uploadImage($request->file('banner_file'), 'sellers/banners');
+            }
 
-        return redirect()->route('admin.sellers.index')->with('success', 'Seller created successfully.');
+            $validated['is_verified'] = $request->boolean('is_verified');
+            $validated['is_active'] = $request->boolean('is_active');
+
+            Seller::create($validated);
+
+            return redirect()->route('admin.sellers.index')->with('success', 'Seller created successfully.');
+        } catch (Throwable $th) {
+            return back()->withInput()->with('error', 'An error occurred while creating the seller: ' . $th->getMessage());
+        }
     }
 
     /**
@@ -160,14 +180,31 @@ class SellersController extends Controller
             'bank_name' => 'nullable|string|max:255',
             'commission_rate' => 'nullable|numeric|min:0|max:100',
             'logo_url' => 'nullable|string',
+            'banner_url' => 'nullable|string',
+            'logo_file' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'banner_file' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
         ]);
 
-        $validated['is_verified'] = $request->boolean('is_verified');
-        $validated['is_active'] = $request->boolean('is_active');
+        try {
+            if ($request->hasFile('logo_file')) {
+                $this->fileUploadService->delete($seller->getRawOriginal('logo_url'));
+                $validated['logo_url'] = $this->fileUploadService->uploadImage($request->file('logo_file'), 'sellers/logos');
+            }
 
-        $seller->update($validated);
+            if ($request->hasFile('banner_file')) {
+                $this->fileUploadService->delete($seller->getRawOriginal('banner_url'));
+                $validated['banner_url'] = $this->fileUploadService->uploadImage($request->file('banner_file'), 'sellers/banners');
+            }
 
-        return redirect()->route('admin.sellers.index')->with('success', 'Seller updated successfully.');
+            $validated['is_verified'] = $request->boolean('is_verified');
+            $validated['is_active'] = $request->boolean('is_active');
+
+            $seller->update($validated);
+
+            return redirect()->route('admin.sellers.index')->with('success', 'Seller updated successfully.');
+        } catch (Throwable $th) {
+            return back()->withInput()->with('error', 'An error occurred while updating the seller: ' . $th->getMessage());
+        }
     }
 
     /**
@@ -175,6 +212,8 @@ class SellersController extends Controller
      */
     public function destroy(Seller $seller)
     {
+        $this->fileUploadService->delete($seller->getRawOriginal('logo_url'));
+        $this->fileUploadService->delete($seller->getRawOriginal('banner_url'));
         $seller->delete();
 
         if (request()->expectsJson() || request()->ajax()) {

@@ -8,6 +8,24 @@ use Illuminate\Support\Str;
 
 class FileUploadService
 {
+    public static function getFileUrl(?string $path = null): string
+    {
+        if (!$path) {
+            return asset('placeholder.svg');
+        }
+
+        $appUrl = rtrim((string) config('app.url'), '/');
+        if ($appUrl !== '' && str_starts_with($path, $appUrl . '/')) {
+            $path = ltrim(substr($path, strlen($appUrl)), '/');
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        return asset('storage/' . ltrim($path, '/'));
+    }
+
     public function uploadImage(?UploadedFile $file, string $directory = 'products/images'): ?string
     {
         if (!$file) {
@@ -44,4 +62,3 @@ class FileUploadService
         return now()->format('YmdHis') . '_' . Str::random(12) . '.' . $file->getClientOriginalExtension();
     }
 }
-

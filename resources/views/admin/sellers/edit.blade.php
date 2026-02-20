@@ -9,7 +9,7 @@
         <h1 class="text-3xl font-bold text-gray-900">Edit Seller</h1>
         <p class="mt-1 text-sm text-gray-600">Update seller profile and status.</p>
 
-        <form action="{{ route('admin.sellers.update', $seller) }}" method="POST" class="mt-6 space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <form action="{{ route('admin.sellers.update', $seller) }}" method="POST" enctype="multipart/form-data" class="mt-6 space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             @csrf
             @method('PUT')
 
@@ -20,13 +20,38 @@
                 </div>
 
                 <div>
+                    <label for="address" class="mb-1 block text-sm font-semibold text-slate-700">Address</label>
+                    <input id="address" name="address" type="text" value="{{ old('address', $seller->address) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                </div>
+
+                <div class="md:col-span-2">
+                    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                        <div>
+                            <div class="mb-2 h-48 w-48 overflow-hidden rounded-lg border border-slate-300 bg-slate-100">
+                                <img id="logo_preview" src="{{ $seller->logo_image_url }}" alt="Shop logo preview" class="h-full w-full object-cover">
+                            </div>
+                            <label for="logo_file" class="mb-1 block text-sm font-semibold text-slate-700">Shop logo (Ratio 1:1)</label>
+                            <input id="logo_file" name="logo_file" type="file" accept=".jpg,.jpeg,.png,.webp" class="block w-full text-sm text-slate-700">
+                        </div>
+
+                        <div>
+                            <div class="mb-2 h-48 w-full overflow-hidden rounded-lg border border-slate-300 bg-slate-100 md:h-48">
+                                <img id="banner_preview" src="{{ $seller->banner_image_url }}" alt="Shop banner preview" class="h-full w-full object-cover">
+                            </div>
+                            <label for="banner_file" class="mb-1 block text-sm font-semibold text-slate-700">Shop banner ratio 4:1 (2000 x 500 px)</label>
+                            <input id="banner_file" name="banner_file" type="file" accept=".jpg,.jpeg,.png,.webp" class="block w-full text-sm text-slate-700">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
                     <label for="commission_rate" class="mb-1 block text-sm font-semibold text-slate-700">Commission Rate (%)</label>
                     <input id="commission_rate" name="commission_rate" type="number" step="0.01" min="0" max="100" value="{{ old('commission_rate', $seller->commission_rate) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
                 </div>
 
                 <div class="md:col-span-2">
-                    <label for="shop_description" class="mb-1 block text-sm font-semibold text-slate-700">Shop Description</label>
-                    <textarea id="shop_description" name="shop_description" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">{{ old('shop_description', $seller->shop_description) }}</textarea>
+                    <label for="shop_description" class="mb-1 block text-sm font-semibold text-slate-700">Description</label>
+                    <textarea id="shop_description" name="shop_description" rows="3" placeholder="Enter Description" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">{{ old('shop_description', $seller->shop_description) }}</textarea>
                 </div>
 
                 <div>
@@ -40,10 +65,6 @@
                 <div>
                     <label for="email" class="mb-1 block text-sm font-semibold text-slate-700">Email</label>
                     <input id="email" name="email" type="email" value="{{ old('email', $seller->email) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
-                </div>
-                <div>
-                    <label for="address" class="mb-1 block text-sm font-semibold text-slate-700">Address</label>
-                    <input id="address" name="address" type="text" value="{{ old('address', $seller->address) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
                 </div>
                 <div>
                     <label for="city" class="mb-1 block text-sm font-semibold text-slate-700">City</label>
@@ -95,4 +116,26 @@
             </div>
         </form>
     </div>
+
+    <script>
+        const readPreview = (inputId, previewId) => {
+            const input = document.getElementById(inputId);
+            const preview = document.getElementById(previewId);
+            if (!input || !preview) return;
+
+            input.addEventListener('change', (event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    preview.src = e.target?.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        };
+
+        readPreview('logo_file', 'logo_preview');
+        readPreview('banner_file', 'banner_preview');
+    </script>
 </x-admin-layout>

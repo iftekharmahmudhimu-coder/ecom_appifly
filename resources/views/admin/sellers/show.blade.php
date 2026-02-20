@@ -17,6 +17,20 @@
     </div>
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
+            <h2 class="text-lg font-semibold text-slate-900">Shop Media</h2>
+            <div class="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
+                <div>
+                    <p class="mb-2 text-sm font-semibold text-slate-700">Shop Logo</p>
+                    <img src="{{ $seller->logo_image_url }}" alt="Shop Logo" class="h-48 w-48 rounded-lg border border-slate-200 object-cover">
+                </div>
+                <div>
+                    <p class="mb-2 text-sm font-semibold text-slate-700">Shop Banner</p>
+                    <img src="{{ $seller->banner_image_url }}" alt="Shop Banner" class="h-48 w-full rounded-lg border border-slate-200 object-cover">
+                </div>
+            </div>
+        </div>
+
         <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 class="text-lg font-semibold text-slate-900">Shop Information</h2>
             <dl class="mt-4 space-y-3 text-sm">

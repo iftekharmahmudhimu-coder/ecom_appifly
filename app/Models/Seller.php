@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\FileUploadService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -46,6 +47,11 @@ class Seller extends Model
         'is_active' => 'boolean',
     ];
 
+    protected $appends = [
+        'logo_image_url',
+        'banner_image_url',
+    ];
+
     public static function boot()
     {
         parent::boot();
@@ -81,5 +87,15 @@ class Seller extends Model
     public function scopeVerified($query)
     {
         return $query->where('is_verified', true);
+    }
+
+    public function getLogoImageUrlAttribute(): string
+    {
+        return FileUploadService::getFileUrl($this->logo_url);
+    }
+
+    public function getBannerImageUrlAttribute(): string
+    {
+        return FileUploadService::getFileUrl($this->banner_url);
     }
 }

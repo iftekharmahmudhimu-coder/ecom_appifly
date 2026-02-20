@@ -194,14 +194,22 @@
         jQuery('table.dt-main-table[id]:not(.dataTableInitialized)').each(function() {
             const $table = jQuery(this);
             const ajaxUrl = $table.data('url') || null;
-            const columnsRaw = $table.attr('data-columns');
-            const orderRaw = $table.attr('data-order');
+            const columnsRaw = $table.data('columns') ?? $table.attr('data-columns');
+            const orderRaw = $table.data('order') ?? $table.attr('data-order');
             const serverSideRaw = $table.attr('data-server-side');
             const searchingRaw = $table.attr('data-searching');
             const pagingRaw = $table.attr('data-paging');
 
-            const parsedColumns = parseDataTableValue(columnsRaw, null);
-            const parsedOrder = parseDataTableValue(orderRaw, [[0, 'desc']]);
+            let parsedColumns = parseDataTableValue(columnsRaw, null);
+            let parsedOrder = parseDataTableValue(orderRaw, [[0, 'desc']]);
+
+            if (!Array.isArray(parsedColumns)) {
+                parsedColumns = null;
+            }
+
+            if (!Array.isArray(parsedOrder)) {
+                parsedOrder = [[0, 'desc']];
+            }
 
             const serverSide = serverSideRaw !== undefined
                 ? String(serverSideRaw).toLowerCase() === 'true'
@@ -224,6 +232,7 @@
                 order: parsedOrder,
                 searching: searching,
                 paging: paging,
+                searchDelay: 300,
                 dom: '<"dt-custom-header"l f><"dt-table-container"t><"dt-custom-footer"i p>',
                 language: {
                     search: '',
@@ -236,6 +245,17 @@
                 },
                 drawCallback: function() {
                     jQuery('.dataTables_paginate > a').addClass('paginate_button');
+                },
+                initComplete: function() {
+                    const tableApi = this.api();
+                    const $searchInput = $table
+                        .closest('.dataTables_wrapper')
+                        .find('div.dataTables_filter input');
+
+                    $searchInput.off('.dtsearch').on('input.dtsearch keyup.dtsearch', function(e) {
+                        const value = this.value || '';
+                        tableApi.search(value).draw();
+                    });
                 }
             });
 
