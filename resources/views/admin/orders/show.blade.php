@@ -35,6 +35,11 @@
                     <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $statusClass }}">{{ ucfirst($order->status) }}</span>
                 </dd></div>
                 <div class="flex justify-between gap-4"><dt class="text-slate-500">Amount</dt><dd class="font-medium text-slate-900">{{ $order->currency }} {{ number_format($order->total_amount, 2) }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Sub Total</dt><dd class="font-medium text-slate-900">{{ $order->currency }} {{ number_format($order->sub_total ?? $order->total_amount, 2) }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Manual Discount</dt><dd class="font-medium text-slate-900">- {{ $order->currency }} {{ number_format($order->manual_discount_amount ?? 0, 2) }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Promo Code</dt><dd class="font-medium text-slate-900">{{ $order->promo_code ?: 'N/A' }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Promo Discount</dt><dd class="font-medium text-slate-900">- {{ $order->currency }} {{ number_format($order->promo_discount_amount ?? 0, 2) }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-slate-500">Tax Amount</dt><dd class="font-medium text-slate-900">{{ $order->currency }} {{ number_format($order->tax_amount ?? 0, 2) }}</dd></div>
                 <div class="flex justify-between gap-4"><dt class="text-slate-500">Payment</dt><dd class="font-medium text-slate-900">{{ $order->payment_method }}</dd></div>
             </dl>
         </div>

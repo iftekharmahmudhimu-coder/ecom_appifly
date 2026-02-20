@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\CmsSettingsController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\PermissionsController;
 use App\Http\Controllers\Admin\PosController;
+use App\Http\Controllers\Admin\PromoCodesController;
 use App\Http\Controllers\MenuController as AdminMenuController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -51,7 +52,14 @@ Route::middleware(['auth'])->group(function () {
         Route::get('pos/products', [PosController::class, 'products'])->name('pos.products');
         Route::get('pos/customers', [PosController::class, 'customers'])->name('pos.customers');
         Route::post('pos/customers', [PosController::class, 'storeCustomer'])->name('pos.customers.store');
+        Route::post('pos/apply-promo', [PosController::class, 'applyPromo'])->name('pos.apply_promo');
         Route::post('pos/confirm', [PosController::class, 'confirmOrder'])->name('pos.confirm');
+
+        // Promotion Management
+        Route::prefix('promotion-management')->name('promotion_management.')->group(function () {
+            Route::resource('promo-codes', PromoCodesController::class)->names('promo_codes');
+            Route::get('promo-codes-data', [PromoCodesController::class, 'get_data'])->name('promo_codes.get_data');
+        });
 
         // Products Management
         Route::resource('products', ProductsController::class);

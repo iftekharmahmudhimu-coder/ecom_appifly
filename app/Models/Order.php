@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\OrderItem;
+use App\Models\PromoCode;
 
 class Order extends Model
 {
@@ -12,16 +13,26 @@ class Order extends Model
 
     protected $fillable = [
         'user_id',
+        'promo_code_id',
         'order_number',
         'status',
+        'sub_total',
         'total_amount',
         'currency',
         'payment_method',
+        'promo_code',
+        'manual_discount_amount',
+        'promo_discount_amount',
+        'tax_amount',
         'notes',
     ];
 
     protected $casts = [
+        'sub_total' => 'decimal:2',
         'total_amount' => 'decimal:2',
+        'manual_discount_amount' => 'decimal:2',
+        'promo_discount_amount' => 'decimal:2',
+        'tax_amount' => 'decimal:2',
     ];
 
     /**
@@ -38,6 +49,11 @@ class Order extends Model
     public function items()
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function promoCode()
+    {
+        return $this->belongsTo(PromoCode::class);
     }
 
     /**

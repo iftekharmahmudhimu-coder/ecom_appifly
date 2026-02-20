@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Order;
+use App\Models\PromoCode;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -52,6 +53,7 @@ class PosController extends Controller
                 'id' => $product->id,
                 'name' => $product->name,
                 'sku' => $product->sku,
+                'seller_id' => $product->seller_id,
                 'price' => $price,
                 'regular_price' => $regularPrice,
                 'discount_percent' => $discountPercent,
@@ -152,6 +154,7 @@ class PosController extends Controller
             'payment_method' => ['required', 'string', 'max:100'],
             'currency' => ['required', 'string', 'size:3'],
             'discount_amount' => ['nullable', 'numeric', 'min:0'],
+            'promo_code' => ['nullable', 'string', 'max:100'],
             'vat_rate' => ['nullable', 'numeric', 'min:0'],
             'gst_rate' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string'],
@@ -172,6 +175,7 @@ class PosController extends Controller
 
             $items = [];
             $subTotal = 0;
+            $sellerSubTotals = [];
 
             foreach ($validated['items'] as $item) {
                 $product = $products->get((int) $item['product_id']);
@@ -221,6 +225,7 @@ class PosController extends Controller
                 $items[] = [
                     'product' => $product,
                     'qty' => $qty,
+                    'seller_id' => $product->seller_id,
                     'color_id' => $selectedColor?->id,
                     'size_id' => $selectedSize?->id,
                     'color_name' => $selectedColor?->name,
@@ -228,10 +233,22 @@ class PosController extends Controller
                     'unit_price' => $unitPrice,
                     'line_total' => $lineTotal,
                 ];
+
+                if ($product->seller_id) {
+                    $sellerSubTotals[$product->seller_id] = ($sellerSubTotals[$product->seller_id] ?? 0) + $lineTotal;
+                }
             }
 
-            $discount = min((float) ($validated['discount_amount'] ?? 0), $subTotal);
-            $taxableAmount = max($subTotal - $discount, 0);
+            $manualDiscount = min((float) ($validated['discount_amount'] ?? 0), $subTotal);
+            $promoResult = $this->resolvePromoDiscount(
+                $validated['promo_code'] ?? null,
+                (int) $validated['customer_id'],
+                $subTotal,
+                array_keys($sellerSubTotals),
+                $sellerSubTotals
+            );
+            $promoDiscount = min($promoResult['discount'], max($subTotal - $manualDiscount, 0));
+            $taxableAmount = max($subTotal - $manualDiscount - $promoDiscount, 0);
             $vatRate = (float) ($validated['vat_rate'] ?? 2);
             $gstRate = (float) ($validated['gst_rate'] ?? 3);
             $vatAmount = round(($taxableAmount * $vatRate) / 100, 2);
@@ -241,11 +258,17 @@ class PosController extends Controller
 
             $order = Order::create([
                 'user_id' => (int) $validated['customer_id'],
+                'promo_code_id' => $promoResult['promo']?->id,
                 'order_number' => Order::generateOrderNumber(),
                 'status' => 'pending',
+                'sub_total' => round($subTotal, 2),
                 'total_amount' => $grandTotal,
                 'currency' => strtoupper($validated['currency']),
                 'payment_method' => $validated['payment_method'],
+                'promo_code' => $promoResult['promo']?->code,
+                'manual_discount_amount' => round($manualDiscount, 2),
+                'promo_discount_amount' => round($promoDiscount, 2),
+                'tax_amount' => round($taxTotal, 2),
                 'notes' => $validated['notes'] ?? null,
             ]);
 
@@ -272,7 +295,10 @@ class PosController extends Controller
                 'order' => $order,
                 'summary' => [
                     'sub_total' => round($subTotal, 2),
-                    'discount' => round($discount, 2),
+                    'manual_discount' => round($manualDiscount, 2),
+                    'promo_code' => $promoResult['promo']?->code,
+                    'promo_discount' => round($promoDiscount, 2),
+                    'discount' => round($manualDiscount + $promoDiscount, 2),
                     'vat_amount' => $vatAmount,
                     'gst_amount' => $gstAmount,
                     'tax_total' => round($taxTotal, 2),
@@ -289,5 +315,122 @@ class PosController extends Controller
             'summary' => $order['summary'],
             'redirect' => route('admin.orders.show', $order['order']),
         ]);
+    }
+
+    public function applyPromo(Request $request)
+    {
+        $validated = $request->validate([
+            'customer_id' => ['required', 'exists:users,id'],
+            'promo_code' => ['required', 'string', 'max:100'],
+            'sub_total' => ['required', 'numeric', 'min:0'],
+            'seller_ids' => ['nullable', 'array'],
+            'seller_ids.*' => ['integer'],
+        ]);
+
+        $result = $this->resolvePromoDiscount(
+            $validated['promo_code'],
+            (int) $validated['customer_id'],
+            (float) $validated['sub_total'],
+            $validated['seller_ids'] ?? []
+        );
+
+        return response()->json([
+            'success' => true,
+            'code' => $result['promo']?->code,
+            'discount' => round($result['discount'], 2),
+            'discount_type' => $result['promo']?->discount_type,
+            'message' => 'Promo code applied successfully.',
+        ]);
+    }
+
+    private function resolvePromoDiscount(
+        ?string $promoCode,
+        int $customerId,
+        float $subTotal,
+        array $sellerIds = [],
+        array $sellerSubTotals = []
+    ): array {
+        $code = strtoupper(trim((string) $promoCode));
+        if ($code === '') {
+            return ['promo' => null, 'discount' => 0.0];
+        }
+
+        $promo = PromoCode::query()
+            ->with('sellers:id')
+            ->where('code', $code)
+            ->where('is_active', true)
+            ->first();
+
+        if (! $promo) {
+            throw ValidationException::withMessages([
+                'promo_code' => ['Promo code is invalid or inactive.'],
+            ]);
+        }
+
+        $now = now();
+        if ($promo->starts_at && $now->lt($promo->starts_at)) {
+            throw ValidationException::withMessages([
+                'promo_code' => ['Promo code is not active yet.'],
+            ]);
+        }
+
+        if ($promo->ends_at && $now->gt($promo->ends_at)) {
+            throw ValidationException::withMessages([
+                'promo_code' => ['Promo code has expired.'],
+            ]);
+        }
+
+        if ($promo->per_user_limit) {
+            $usedCount = Order::query()
+                ->where('user_id', $customerId)
+                ->where('promo_code_id', $promo->id)
+                ->where('status', '!=', 'cancelled')
+                ->count();
+
+            if ($usedCount >= (int) $promo->per_user_limit) {
+                throw ValidationException::withMessages([
+                    'promo_code' => ['Promo code usage limit reached for this customer.'],
+                ]);
+            }
+        }
+
+        $applicableSellerIds = $promo->sellers->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (! empty($applicableSellerIds) && ! array_intersect($applicableSellerIds, array_map('intval', $sellerIds))) {
+            throw ValidationException::withMessages([
+                'promo_code' => ['Promo code is not applicable to selected shop products.'],
+            ]);
+        }
+
+        $eligibleSubTotal = $subTotal;
+        if (! empty($applicableSellerIds) && ! empty($sellerSubTotals)) {
+            $eligibleSubTotal = 0;
+            foreach ($applicableSellerIds as $sellerId) {
+                $eligibleSubTotal += (float) ($sellerSubTotals[$sellerId] ?? 0);
+            }
+        }
+
+        if ($eligibleSubTotal < (float) $promo->min_order_amount) {
+            throw ValidationException::withMessages([
+                'promo_code' => ['Minimum order amount not reached for this promo code.'],
+            ]);
+        }
+
+        $discount = 0.0;
+        if ($promo->discount_type === PromoCode::TYPE_PERCENTAGE) {
+            $discount = ($eligibleSubTotal * (float) $promo->discount_value) / 100;
+        } else {
+            $discount = (float) $promo->discount_value;
+        }
+
+        if ($promo->max_discount_amount !== null) {
+            $discount = min($discount, (float) $promo->max_discount_amount);
+        }
+
+        $discount = min($discount, $eligibleSubTotal);
+
+        return [
+            'promo' => $promo,
+            'discount' => round($discount, 2),
+        ];
     }
 }

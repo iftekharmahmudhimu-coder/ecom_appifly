@@ -58,11 +58,18 @@
                 <div class="mt-4 space-y-1 text-sm">
                     <div class="flex justify-between"><span>Sub Total</span><span id="subTotal">$0.00</span></div>
                     <div class="flex justify-between"><span>Discount Amount</span><span id="discountText">- $0.00</span></div>
+                    <div class="flex justify-between"><span>Promo Discount</span><span id="promoDiscountText">- $0.00</span></div>
                     <div class="rounded bg-slate-100 p-2 text-xs font-semibold text-slate-700">VAT &amp; Taxes Summary</div>
                     <div class="flex justify-between text-xs"><span>VAT (2%)</span><span id="vatText">$0.00</span></div>
                     <div class="flex justify-between text-xs"><span>GST (3%)</span><span id="gstText">$0.00</span></div>
                     <div class="flex justify-between border-t border-slate-200 pt-1 font-semibold"><span>Total Tax Amount</span><span id="taxTotal">$0.00</span></div>
                 </div>
+
+                <div class="mt-3 flex gap-2">
+                    <input id="promoCodeInput" type="text" placeholder="Promo code" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase" />
+                    <button id="applyPromoBtn" type="button" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Apply</button>
+                </div>
+                <div id="promoStatus" class="mt-1 text-xs text-slate-500">No promo code applied</div>
 
                 <div class="mt-3 flex gap-2">
                     <input id="discountInput" type="number" min="0" step="0.01" placeholder="Add discount" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
@@ -189,6 +196,7 @@
                 gstRate: 3,
                 currency: 'USD',
                 customersMap: {},
+                appliedPromo: null,
             };
 
             const fmt = (n) => `$${Number(n || 0).toFixed(2)}`;
@@ -359,6 +367,7 @@
                 } else {
                     state.cart.push({
                         product_id: state.activeProduct.id,
+                        seller_id: state.activeProduct.seller_id || null,
                         color_id: state.activeColorId,
                         size_id: state.activeSizeId,
                         name: state.activeProduct.name,
@@ -372,6 +381,7 @@
                     });
                 }
 
+                clearAppliedPromo();
                 renderCart();
                 closeProductModal();
             }
@@ -411,6 +421,7 @@
                         if (btn.dataset.action === 'dec') item.quantity = Math.max(1, item.quantity - 1);
                         if (btn.dataset.action === 'remove') state.cart = state.cart.filter((x) => x.product_id !== id);
 
+                        clearAppliedPromo();
                         renderCart();
                     });
                 });
@@ -420,15 +431,17 @@
 
             function renderSummary() {
                 const subtotal = state.cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-                const discount = Math.min(Number(document.getElementById('discountInput').value || 0), subtotal);
-                const taxable = Math.max(subtotal - discount, 0);
+                const manualDiscount = Math.min(Number(document.getElementById('discountInput').value || 0), subtotal);
+                const promoDiscount = Math.min(Number(state.appliedPromo?.discount || 0), Math.max(subtotal - manualDiscount, 0));
+                const taxable = Math.max(subtotal - manualDiscount - promoDiscount, 0);
                 const vatAmount = taxable * (state.vatRate / 100);
                 const gstAmount = taxable * (state.gstRate / 100);
                 const taxTotal = vatAmount + gstAmount;
                 const grandTotal = taxable + taxTotal;
 
                 document.getElementById('subTotal').textContent = fmt(subtotal);
-                document.getElementById('discountText').textContent = `- ${fmt(discount)}`;
+                document.getElementById('discountText').textContent = `- ${fmt(manualDiscount)}`;
+                document.getElementById('promoDiscountText').textContent = `- ${fmt(promoDiscount)}`;
                 document.getElementById('vatText').textContent = fmt(vatAmount);
                 document.getElementById('gstText').textContent = fmt(gstAmount);
                 document.getElementById('taxTotal').textContent = fmt(taxTotal);
@@ -461,6 +474,7 @@
                         state.customer = state.customersMap[btn.dataset.customerId];
                         document.getElementById('customerSearch').value = state.customer.name;
                         document.getElementById('selectedCustomer').textContent = `Selected: ${state.customer.name} (${state.customer.phone || state.customer.userid || 'N/A'})`;
+                        clearAppliedPromo();
                         dropdown.classList.add('hidden');
                     });
                 });
@@ -503,7 +517,60 @@
                 state.customer = customer;
                 document.getElementById('customerSearch').value = customer.name;
                 document.getElementById('selectedCustomer').textContent = `Selected: ${customer.name} (${customer.phone || customer.userid || 'N/A'})`;
+                clearAppliedPromo();
                 toggleCustomerModal(false);
+            }
+
+            function clearAppliedPromo() {
+                state.appliedPromo = null;
+                document.getElementById('promoStatus').textContent = 'No promo code applied';
+            }
+
+            async function applyPromo() {
+                const code = document.getElementById('promoCodeInput').value.trim();
+                if (!code) {
+                    notify('Enter promo code first.');
+                    return;
+                }
+
+                if (!state.customer) {
+                    notify('Please select a customer first.');
+                    return;
+                }
+
+                const subtotal = state.cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+                const sellerIds = [...new Set(state.cart.map((item) => Number(item.seller_id)).filter(Boolean))];
+
+                const res = await fetch(`{{ route('admin.pos.apply_promo') }}`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        customer_id: state.customer.id,
+                        promo_code: code,
+                        sub_total: subtotal,
+                        seller_ids: sellerIds,
+                    }),
+                });
+
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    const message = data?.errors?.promo_code?.[0] || data?.message || 'Failed to apply promo code.';
+                    clearAppliedPromo();
+                    notify(message);
+                    return;
+                }
+
+                state.appliedPromo = {
+                    code: data.code,
+                    discount: Number(data.discount || 0),
+                };
+                document.getElementById('promoCodeInput').value = data.code || code.toUpperCase();
+                document.getElementById('promoStatus').textContent = `Applied: ${state.appliedPromo.code} (-${fmt(state.appliedPromo.discount)})`;
+                renderSummary();
             }
 
             async function confirmOrder(isDraft = false) {
@@ -522,6 +589,7 @@
                     payment_method: document.getElementById('paymentMethod').value,
                     currency: state.currency,
                     discount_amount: Number(document.getElementById('discountInput').value || 0),
+                    promo_code: (state.appliedPromo?.code || document.getElementById('promoCodeInput').value || '').trim(),
                     vat_rate: state.vatRate,
                     gst_rate: state.gstRate,
                     notes: isDraft ? 'Created as draft from POS' : 'Confirmed from POS',
@@ -576,6 +644,7 @@
             document.getElementById('customerForm').addEventListener('submit', submitCustomerForm);
 
             document.getElementById('discountInput').addEventListener('input', renderSummary);
+            document.getElementById('applyPromoBtn').addEventListener('click', applyPromo);
             document.getElementById('saveDraftBtn').addEventListener('click', () => confirmOrder(true));
             document.getElementById('confirmOrderBtn').addEventListener('click', () => confirmOrder(false));
 

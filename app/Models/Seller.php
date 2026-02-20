@@ -79,6 +79,11 @@ class Seller extends Model
         return $this->hasMany(Product::class);
     }
 
+    public function promoCodes()
+    {
+        return $this->belongsToMany(PromoCode::class, 'promo_code_seller');
+    }
+
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
