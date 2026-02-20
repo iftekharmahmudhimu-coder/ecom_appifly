@@ -27,7 +27,7 @@
         @endif
 
         <!-- Main Form -->
-        <form action="{{ route('admin.permissions.update-role', $role->id) }}" method="POST" class="bg-white rounded-lg shadow-md p-6">
+        <form action="{{ route('admin.permissions.update_role', $role->id) }}" method="POST" class="bg-white rounded-lg shadow-md p-6">
             @csrf
             @method('PUT')
 

@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Menu;
-use Illuminate\Support\Collection;
 
 class MenuService
 {
@@ -20,45 +19,48 @@ class MenuService
             return collect();
         }
 
-        return Menu::parents()
+        $menus = Menu::parents()
             ->active()
+            ->with(['permissions', 'childrenRecursive'])
             ->get()
-            ->filter(function ($menu) use ($user) {
-                return $menu->canView($user);
-            })
             ->map(function ($menu) use ($user) {
-                return [
-                    'id' => $menu->id,
-                    'name' => $menu->name,
-                    'icon' => $menu->icon,
-                    'url' => $menu->getUrl(),
-                    'is_active' => $menu->isActive(),
-                    'children' => self::getChildMenus($menu, $user),
-                ];
-            });
+                return self::buildMenuTree($menu, $user);
+            })
+            ->filter()
+            ->values();
+
+        return $menus;
     }
 
     /**
-     * Get child menu items
+     * Build recursive menu tree with permission checks.
      */
-    private static function getChildMenus($parentMenu, $user)
+    private static function buildMenuTree($menu, $user)
     {
-        return $parentMenu->children()
-            ->active()
-            ->get()
-            ->filter(function ($menu) use ($user) {
-                return $menu->canView($user);
+        $children = $menu->children
+            ->filter(function ($child) {
+                return (bool) $child->is_active;
             })
-            ->map(function ($menu) use ($user) {
-                return [
-                    'id' => $menu->id,
-                    'name' => $menu->name,
-                    'icon' => $menu->icon,
-                    'url' => $menu->getUrl(),
-                    'is_active' => $menu->isActive(),
-                ];
+            ->sortBy('order')
+            ->map(function ($child) use ($user) {
+                return self::buildMenuTree($child, $user);
             })
+            ->filter()
             ->values();
+
+        $canView = $menu->canView($user);
+        if (!$canView && $children->isEmpty()) {
+            return null;
+        }
+
+        return [
+            'id' => $menu->id,
+            'name' => $menu->name,
+            'icon' => $menu->icon,
+            'url' => $menu->getUrl(),
+            'is_active' => $menu->isActive(),
+            'children' => $children,
+        ];
     }
 
     /**

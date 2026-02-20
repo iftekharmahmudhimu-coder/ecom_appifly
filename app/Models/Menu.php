@@ -40,6 +40,14 @@ class Menu extends Model
     }
 
     /**
+     * Get all child menu items recursively.
+     */
+    public function childrenRecursive()
+    {
+        return $this->children()->with(['permissions', 'childrenRecursive.permissions']);
+    }
+
+    /**
      * Get all permissions for this menu.
      */
     public function permissions()
@@ -73,6 +81,14 @@ class Menu extends Model
      */
     public function canView($user)
     {
+        if (!$user) {
+            return false;
+        }
+
+        if ($user->is_superadmin || $user->is_superuser) {
+            return true;
+        }
+
         if ($this->permissions->isEmpty()) {
             return true; // No permission required
         }
@@ -86,9 +102,12 @@ class Menu extends Model
     public function getUrl()
     {
         if ($this->route) {
+            if (!\Route::has($this->route)) {
+                return $this->url ?: '#';
+            }
             return route($this->route);
         }
-        return $this->url;
+        return $this->url ?: '#';
     }
 
     /**
@@ -97,6 +116,10 @@ class Menu extends Model
     public function isActive()
     {
         if (!$this->route) {
+            return false;
+        }
+
+        if (!\Route::has($this->route)) {
             return false;
         }
 

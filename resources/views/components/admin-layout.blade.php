@@ -40,7 +40,19 @@
     </style>
 </head>
 <body class="font-sans antialiased bg-gray-100">
-    <div x-data="{ sidebarOpen: false }" @toggle-sidebar.window="sidebarOpen = !sidebarOpen" class="flex h-screen bg-gray-100">
+    <div x-data="{
+            sidebarOpen: false,
+            sidebarCollapsed: false,
+            init() {
+                this.sidebarCollapsed = localStorage.getItem('admin-sidebar-collapsed') === 'true';
+            }
+        }"
+        @toggle-sidebar.window="sidebarOpen = !sidebarOpen"
+        @toggle-sidebar-collapse.window="
+            sidebarCollapsed = !sidebarCollapsed;
+            localStorage.setItem('admin-sidebar-collapsed', sidebarCollapsed);
+        "
+        class="flex h-screen bg-gray-100">
         <!-- Mobile Sidebar Overlay -->
         <div x-show="sidebarOpen" 
              @click="sidebarOpen = false" 
@@ -54,8 +66,12 @@
         </div>
 
         <!-- Sidebar -->
-        <aside class="fixed inset-y-0 left-0 z-30 w-64 bg-[#f5f6f8] transform transition-transform duration-300 ease-in-out lg:relative lg:translate-x-0 overflow-y-auto"
-               :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
+        <aside class="fixed inset-y-0 left-0 z-30 bg-[#f5f6f8] transform transition-all duration-300 ease-in-out lg:relative lg:translate-x-0 overflow-y-auto"
+               :class="[
+                   sidebarOpen ? 'translate-x-0' : '-translate-x-full',
+                   sidebarCollapsed ? 'lg:w-24' : 'lg:w-72',
+                   'w-72'
+               ]">
             @include('partials.admin-sidebar')
         </aside>
 

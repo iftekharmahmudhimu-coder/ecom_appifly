@@ -14,10 +14,26 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="font-sans antialiased bg-gray-50">
-    <div x-data="{ sidebarOpen: false }" class="flex h-screen bg-gray-100">
+    <div x-data="{
+            sidebarOpen: false,
+            sidebarCollapsed: false,
+            init() {
+                this.sidebarCollapsed = localStorage.getItem('admin-sidebar-collapsed') === 'true';
+            }
+        }"
+        @toggle-sidebar.window="sidebarOpen = !sidebarOpen"
+        @toggle-sidebar-collapse.window="
+            sidebarCollapsed = !sidebarCollapsed;
+            localStorage.setItem('admin-sidebar-collapsed', sidebarCollapsed);
+        "
+        class="flex h-screen bg-gray-100">
         <!-- Sidebar -->
-        <aside class="fixed inset-y-0 left-0 z-50 w-64 bg-gradient-to-b from-indigo-600 to-indigo-700 transform transition-transform duration-300 lg:translate-x-0 lg:static lg:inset-auto"
-               :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
+        <aside class="fixed inset-y-0 left-0 z-50 bg-[#f5f6f8] transform transition-all duration-300 lg:translate-x-0 lg:static lg:inset-auto"
+               :class="[
+                   sidebarOpen ? 'translate-x-0' : '-translate-x-full',
+                   sidebarCollapsed ? 'lg:w-24' : 'lg:w-72',
+                   'w-72'
+               ]">
             @include('partials.admin-sidebar')
         </aside>
 

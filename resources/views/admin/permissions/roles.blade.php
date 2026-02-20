@@ -41,7 +41,7 @@
                             <div class="bg-gradient-to-r from-blue-600 to-blue-700 p-4 text-white">
                                 <div class="flex justify-between items-center">
                                     <h3 class="text-lg font-bold">{{ ucfirst($role->name) }}</h3>
-                                    <a href="{{ route('admin.permissions.edit-role', $role->id) }}" class="bg-white bg-opacity-20 hover:bg-opacity-30 text-white px-3 py-1 rounded transition text-sm">
+                                    <a href="{{ route('admin.permissions.edit_role', $role->id) }}" class="bg-white bg-opacity-20 hover:bg-opacity-30 text-white px-3 py-1 rounded transition text-sm">
                                         <i class="fas fa-edit mr-1"></i>Edit
                                     </a>
                                 </div>
@@ -68,7 +68,7 @@
 
                             <!-- Action -->
                             <div class="bg-gray-50 p-4 border-t border-gray-200">
-                                <a href="{{ route('admin.permissions.edit-role', $role->id) }}" class="inline-block w-full text-center py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition text-sm font-medium">
+                                <a href="{{ route('admin.permissions.edit_role', $role->id) }}" class="inline-block w-full text-center py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition text-sm font-medium">
                                     <i class="fas fa-cog mr-1"></i>Manage Permissions
                                 </a>
                             </div>

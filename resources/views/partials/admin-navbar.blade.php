@@ -2,9 +2,18 @@
 <div class="flex items-center justify-between px-4 py-3 md:px-6 bg-white" x-data>
     <!-- Left Side -->
     <div class="flex items-center gap-4">
-        <!-- Sidebar Toggle Button -->
-        <button @click="$root.dispatchEvent(new CustomEvent('toggle-sidebar'))" class="lg:hidden inline-flex items-center justify-center p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition" aria-label="Toggle sidebar">
+        <!-- Mobile Sidebar Toggle -->
+        <button @click="window.dispatchEvent(new CustomEvent('toggle-sidebar'))" class="lg:hidden inline-flex items-center justify-center p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition" aria-label="Toggle sidebar">
             <i data-lucide="menu" class="w-6 h-6"></i>
+        </button>
+
+        <!-- Desktop Sidebar Collapse Toggle -->
+        <button @click="window.dispatchEvent(new CustomEvent('toggle-sidebar-collapse'))"
+            class="hidden lg:inline-flex items-center justify-center p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition"
+            :aria-label="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
+            title="Toggle sidebar width">
+            <i x-show="!sidebarCollapsed" data-lucide="panel-left-close" class="w-5 h-5"></i>
+            <i x-show="sidebarCollapsed" data-lucide="panel-left-open" class="w-5 h-5"></i>
         </button>
 
         <!-- Logo/Branding on Mobile -->
