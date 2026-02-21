@@ -50,7 +50,9 @@
 
 <script>
     (function () {
-        const baseUrl = "{{ url('admin/countries') }}";
+        const editUrlTemplate = @json(route('admin.countries.edit', ['country' => '__ID__']));
+        const updateUrlTemplate = @json(route('admin.countries.update', ['country' => '__ID__']));
+        const deleteUrlTemplate = @json(route('admin.countries.destroy', ['country' => '__ID__']));
         const tableId = "#countries_table";
 
         window.openCountryModal = function () {
@@ -63,13 +65,13 @@
         };
 
         window.editCountry = function (id) {
-            $.get(baseUrl + '/' + id + '/edit', function (data) {
+            $.get(editUrlTemplate.replace('__ID__', id), function (data) {
                 $('#country_name').val(data.name || '');
                 $('#country_phone_code').val(data.phone_code || '');
                 $('#country_is_active').prop('checked', Number(data.is_active) === 1 || data.is_active === true);
 
                 $('#form-method').val('PUT');
-                $('#countryForm').attr('action', baseUrl + '/' + id);
+                $('#countryForm').attr('action', updateUrlTemplate.replace('__ID__', id));
                 $('.modal-title').text('Edit Country');
                 window.dispatchEvent(new CustomEvent('open-modal', { detail: 'country-modal' }));
             }).fail(function () {
@@ -80,7 +82,7 @@
         window.deleteCountry = function (id) {
             if (!confirm('Are you sure?')) return;
             $.ajax({
-                url: baseUrl + '/' + id,
+                url: deleteUrlTemplate.replace('__ID__', id),
                 method: 'DELETE',
                 headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
                 success: function () {

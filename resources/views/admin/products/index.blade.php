@@ -29,33 +29,46 @@
     </x-datatable>
 </x-admin-layout>
 
-@push('scripts')
 <script>
-function deleteProduct(id) {
+window.deleteProduct = function(id) {
     if (!confirm('Are you sure you want to delete this product?')) {
         return;
     }
 
-    fetch(`/admin/products/${id}`, {
+    const deleteUrlTemplate = @json(route('admin.products.destroy', ['product' => '__ID__']));
+    const deleteUrl = deleteUrlTemplate.replace('__ID__', String(id));
+    fetch(deleteUrl, {
         method: 'DELETE',
+        credentials: 'same-origin',
         headers: {
             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
             'X-Requested-With': 'XMLHttpRequest',
             'Accept': 'application/json'
         }
     }).then(async (response) => {
-        const data = await response.json();
-        if (!response.ok || !data.success) {
-            throw new Error(data.message || 'Failed to delete product');
+        const contentType = response.headers.get('content-type') || '';
+        const data = contentType.includes('application/json') ? await response.json() : null;
+
+        if (!response.ok || (data && data.success === false)) {
+            throw new Error((data && data.message) ? data.message : 'Failed to delete product');
         }
 
         if (window.jQuery && window.jQuery.fn.DataTable.isDataTable('#products_table')) {
             window.jQuery('#products_table').DataTable().ajax.reload(null, false);
+        } else {
+            window.location.reload();
         }
     }).catch((error) => {
-        alert(error.message);
+        const fallbackForm = document.createElement('form');
+        fallbackForm.method = 'POST';
+        fallbackForm.action = deleteUrl;
+        fallbackForm.innerHTML = `
+            <input type="hidden" name="_token" value="${document.querySelector('meta[name="csrf-token"]').getAttribute('content')}">
+            <input type="hidden" name="_method" value="DELETE">
+        `;
+        document.body.appendChild(fallbackForm);
+        fallbackForm.submit();
     });
-}
+};
 </script>
-@endpush
 

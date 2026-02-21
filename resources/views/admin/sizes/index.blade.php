@@ -115,7 +115,8 @@ window.deleteSize = function(sizeId, btn = null) {
     const $deleteBtn = btn ? $(btn) : $();
     $deleteBtn.prop('disabled', true);
 
-    fetch(`{{ route('admin.sizes.index') }}/${sizeId}`, {
+    const deleteUrl = @json(route('admin.sizes.destroy', ['size' => '__ID__'])).replace('__ID__', sizeId);
+    fetch(deleteUrl, {
         method: 'DELETE',
         headers: {
             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),

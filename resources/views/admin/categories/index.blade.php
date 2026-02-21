@@ -4,9 +4,6 @@
         collect($breadcrumb ?? [])->map(fn($item) => ['label' => $item['title'] ?? $item, 'url' => $item['url'] ?? null])->toArray()
     )" />
 
-    <!-- Alert Component -->
-    <x-alert />
-
     <!-- Page Header -->
     <div class="mb-8 flex items-center justify-between">
         <div>
@@ -127,7 +124,8 @@ window.deleteCategory = function(categoryId, btn = null) {
     const $deleteBtn = btn ? $(btn) : $();
     $deleteBtn.prop('disabled', true);
 
-    fetch(`{{ route('admin.categories.index') }}/${categoryId}`, {
+    const deleteUrl = @json(route('admin.categories.destroy', ['category' => '__ID__'])).replace('__ID__', categoryId);
+    fetch(deleteUrl, {
         method: 'DELETE',
         headers: {
             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
@@ -193,4 +191,3 @@ $(document).ready(function() {
     });
 });
 </script>
-

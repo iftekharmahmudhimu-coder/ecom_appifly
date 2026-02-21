@@ -33,15 +33,14 @@ class OrdersController extends Controller
         return view('admin.orders.index', [
             'title' => 'Orders',
             'page_title' => 'Orders Management',
+            'table_id' => 'orders-table',
+            'url' => route('admin.orders.get_data'),
             'breadcrumb' => [
                 ['title' => 'Sales'],
                 ['title' => 'Orders'],
             ],
             'columns' => $columns,
-            'url' => route('admin.orders.get_data'),
-            'table_id' => 'orders_table',
             'server_side' => true,
-            'order' => [[6, 'desc']],
             'action_button' => '<a href="' . route('admin.orders.create') . '" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium"><i class="fas fa-plus"></i><span>New Order</span></a>',
         ]);
     }

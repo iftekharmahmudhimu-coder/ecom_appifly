@@ -127,7 +127,8 @@ window.deleteBrand = function(brandId, btn = null) {
     const $deleteBtn = btn ? $(btn) : $();
     $deleteBtn.prop('disabled', true);
 
-    fetch(`{{ route('admin.brands.index') }}/${brandId}`, {
+    const deleteUrl = @json(route('admin.brands.destroy', ['brand' => '__ID__'])).replace('__ID__', brandId);
+    fetch(deleteUrl, {
         method: 'DELETE',
         headers: {
             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),

@@ -38,7 +38,8 @@ function deleteSeller(id) {
         return;
     }
 
-    fetch(`/admin/sellers/${id}`, {
+    const deleteUrl = @json(route('admin.sellers.destroy', ['seller' => '__ID__'])).replace('__ID__', id);
+    fetch(deleteUrl, {
         method: 'DELETE',
         headers: {
             'X-CSRF-TOKEN': document.querySelector('meta[name=\"csrf-token\"]').getAttribute('content'),

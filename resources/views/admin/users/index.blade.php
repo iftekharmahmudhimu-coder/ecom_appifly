@@ -29,14 +29,14 @@
     </x-datatable>
 </x-admin-layout>
 
-@push('scripts')
 <script>
-function deleteUser(id) {
+window.deleteUser = function(id) {
     if (!confirm('Are you sure you want to delete this user?')) {
         return;
     }
 
-    fetch(`/admin/users/${id}`, {
+    const deleteUrl = @json(route('admin.users.destroy', ['user' => '__ID__'])).replace('__ID__', id);
+    fetch(deleteUrl, {
         method: 'DELETE',
         headers: {
             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
@@ -55,7 +55,6 @@ function deleteUser(id) {
     }).catch((error) => {
         alert(error.message);
     });
-}
+};
 </script>
-@endpush
 

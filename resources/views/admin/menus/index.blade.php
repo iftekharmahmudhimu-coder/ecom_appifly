@@ -48,9 +48,10 @@
     <script>
         function deleteMenu(id) {
             if (confirm('Are you sure you want to delete this menu?')) {
+                const deleteUrl = @json(route('admin.menus.destroy', ['menu' => '__ID__'])).replace('__ID__', id);
                 const form = document.createElement('form');
                 form.method = 'POST';
-                form.action = `/admin/menus/${id}`;
+                form.action = deleteUrl;
                 form.innerHTML = `
                     @csrf
                     @method('DELETE')
@@ -61,4 +62,3 @@
         }
     </script>
 @endpush
-

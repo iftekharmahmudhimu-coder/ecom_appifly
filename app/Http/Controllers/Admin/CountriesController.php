@@ -25,6 +25,7 @@ class CountriesController extends Controller
             'columns' => $columns,
             'url' => route('admin.countries.get_data'),
             'table_id' => 'countries_table',
+            'server_side' => true,
             'action_button' => '<button type="button" onclick="openCountryModal()" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium"><i class="fas fa-plus"></i><span>Add Country</span></button>',
         ]);
     }

@@ -11,11 +11,10 @@
         <div>{!! $action_button ?? '' !!}</div>
     </div>
 
-    <x-datatable title="{{ $title ?? 'List' }}" :id="$table_id"
+     <x-datatable title="{{ $title ?? 'List' }}" :id="$table_id"
         data-url="{{ $url }}"
-        data-columns="{{ json_encode($columns) }}"
-        data-server-side="true"
-        data-order="{{ json_encode($order ?? [[6, 'desc']]) }}"
+        :data-columns="json_encode($columns)"
+        :data-order="json_encode($order ?? [[0, 'desc']])"
     >
         <thead class="bg-gray-50">
             <tr>
@@ -29,33 +28,45 @@
     </x-datatable>
 </x-admin-layout>
 
-@push('scripts')
 <script>
-function deleteOrder(id) {
+window.deleteOrder = function(id) {
     if (!confirm('Are you sure you want to delete this order?')) {
         return;
     }
 
-    fetch(`/admin/orders/${id}`, {
+    const deleteUrlTemplate = @json(route('admin.orders.destroy', ['order' => '__ID__']));
+    const deleteUrl = deleteUrlTemplate.replace('__ID__', String(id));
+    fetch(deleteUrl, {
         method: 'DELETE',
+        credentials: 'same-origin',
         headers: {
             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
             'X-Requested-With': 'XMLHttpRequest',
             'Accept': 'application/json'
         }
     }).then(async (response) => {
-        const data = await response.json();
-        if (!response.ok || !data.success) {
-            throw new Error(data.message || 'Failed to delete order');
+        const contentType = response.headers.get('content-type') || '';
+        const data = contentType.includes('application/json') ? await response.json() : null;
+
+        if (!response.ok || (data && data.success === false)) {
+            throw new Error((data && data.message) ? data.message : 'Failed to delete order');
         }
 
-        if (window.jQuery && window.jQuery.fn.DataTable.isDataTable('#orders_table')) {
-            window.jQuery('#orders_table').DataTable().ajax.reload(null, false);
+        if (window.jQuery && window.jQuery.fn.DataTable.isDataTable('#orders-table')) {
+            window.jQuery('#orders-table').DataTable().ajax.reload(null, false);
+        } else {
+            window.location.reload();
         }
     }).catch((error) => {
-        alert(error.message);
+        const fallbackForm = document.createElement('form');
+        fallbackForm.method = 'POST';
+        fallbackForm.action = deleteUrl;
+        fallbackForm.innerHTML = `
+            <input type="hidden" name="_token" value="${document.querySelector('meta[name="csrf-token"]').getAttribute('content')}">
+            <input type="hidden" name="_method" value="DELETE">
+        `;
+        document.body.appendChild(fallbackForm);
+        fallbackForm.submit();
     });
-}
+};
 </script>
-@endpush
-
