@@ -33,15 +33,31 @@ class SettingsController extends Controller
      */
     public function update(Request $request)
     {
+        if (!$request->filled('setting_type')) {
+            $inferredType = 'general';
+
+            if ($request->hasAny(['mail_driver', 'mail_host', 'mail_port', 'smtp_host', 'smtp_port'])) {
+                $inferredType = 'email';
+            } elseif ($request->hasAny(['app_debug', 'session_timeout', 'max_login_attempts'])) {
+                $inferredType = 'security';
+            }
+
+            $request->merge(['setting_type' => $inferredType]);
+        }
+
         $validated = $request->validate([
             'setting_type' => ['required', 'in:general,email,security,advanced'],
             'app_name' => ['nullable', 'string', 'max:255'],
+            'mail_driver' => ['nullable', 'string', 'max:100'],
+            'mail_host' => ['nullable', 'string'],
+            'mail_port' => ['nullable', 'integer'],
             'smtp_host' => ['nullable', 'string'],
             'smtp_port' => ['nullable', 'integer'],
             'smtp_username' => ['nullable', 'string'],
             'smtp_password' => ['nullable', 'string'],
             'session_timeout' => ['nullable', 'integer', 'min:1'],
             'max_login_attempts' => ['nullable', 'integer', 'min:1'],
+            'app_debug' => ['nullable', 'boolean'],
         ]);
 
         try {

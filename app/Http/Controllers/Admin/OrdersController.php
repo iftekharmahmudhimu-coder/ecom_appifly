@@ -42,7 +42,7 @@ class OrdersController extends Controller
             'table_id' => 'orders_table',
             'server_side' => true,
             'order' => [[6, 'desc']],
-            'action_button' => '<a href="' . route('admin.orders.create') . '" class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium">New Order</a>',
+            'action_button' => '<a href="' . route('admin.orders.create') . '" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium"><i class="fas fa-plus"></i><span>New Order</span></a>',
         ]);
     }
 
@@ -83,13 +83,9 @@ class OrdersController extends Controller
             })
             ->addColumn('action', function ($order) {
                 return '<div class="flex items-center gap-2">
-                    <a href="' . route('admin.orders.show', $order->id) . '" class="inline-flex items-center rounded-md bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100">View</a>
-                    <a href="' . route('admin.orders.edit', $order->id) . '" class="inline-flex items-center rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Edit</a>
-                    <form action="' . route('admin.orders.destroy', $order->id) . '" method="POST" onsubmit="return confirm(\'Are you sure you want to delete this order?\')">
-                        <input type="hidden" name="_token" value="' . csrf_token() . '">
-                        <input type="hidden" name="_method" value="DELETE">
-                        <button type="submit" class="inline-flex items-center rounded-md bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100">Delete</button>
-                    </form>
+                    <a href="' . route('admin.orders.show', $order->id) . '" class="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100"><i class="fas fa-eye"></i><span>View</span></a>
+                    <a href="' . route('admin.orders.edit', $order->id) . '" class="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"><i class="fas fa-pen"></i><span>Edit</span></a>
+                    <button type="button" onclick="deleteOrder(' . $order->id . ')" class="inline-flex items-center gap-1 rounded-md bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"><i class="fas fa-trash"></i><span>Delete</span></button>
                 </div>';
             })
             ->rawColumns(['order_number', 'status', 'action'])

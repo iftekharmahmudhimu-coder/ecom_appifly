@@ -40,7 +40,7 @@ class PromoCodesController extends Controller
             'table_id' => 'promo_codes_table',
             'server_side' => true,
             'order' => [[0, 'desc']],
-            'action_button' => '<a href="' . route('admin.promotion_management.promo_codes.create') . '" class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium">Add New Promo</a>',
+            'action_button' => '<a href="' . route('admin.promotion_management.promo_codes.create') . '" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium"><i class="fas fa-ticket-alt"></i><span>Add New Promo</span></a>',
         ]);
     }
 
@@ -66,12 +66,12 @@ class PromoCodesController extends Controller
             })
             ->addColumn('action', function (PromoCode $promo) {
                 return '<div class="flex items-center gap-2">
-                    <a href="' . route('admin.promotion_management.promo_codes.show', $promo) . '" class="inline-flex items-center rounded-md bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100">View</a>
-                    <a href="' . route('admin.promotion_management.promo_codes.edit', $promo) . '" class="inline-flex items-center rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Edit</a>
+                    <a href="' . route('admin.promotion_management.promo_codes.show', $promo) . '" class="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100"><i class="fas fa-eye"></i><span>View</span></a>
+                    <a href="' . route('admin.promotion_management.promo_codes.edit', $promo) . '" class="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"><i class="fas fa-pen"></i><span>Edit</span></a>
                     <form action="' . route('admin.promotion_management.promo_codes.destroy', $promo) . '" method="POST" onsubmit="return confirm(\'Are you sure you want to delete this promo code?\')">
                         <input type="hidden" name="_token" value="' . csrf_token() . '">
                         <input type="hidden" name="_method" value="DELETE">
-                        <button type="submit" class="inline-flex items-center rounded-md bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100">Delete</button>
+                        <button type="submit" class="inline-flex items-center gap-1 rounded-md bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"><i class="fas fa-trash"></i><span>Delete</span></button>
                     </form>
                 </div>';
             })

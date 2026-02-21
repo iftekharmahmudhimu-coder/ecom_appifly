@@ -54,7 +54,7 @@ class CategoriesController extends Controller
             'title' => 'Categories',
             'page_title' => 'Categories Management',
             'breadcrumb' => [
-                ['title' => 'Catalog'],
+                ['title' => 'Products Management'],
                 ['title' => 'Categories']
             ],
             'columns' => $columns,

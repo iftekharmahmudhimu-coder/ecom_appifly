@@ -38,7 +38,7 @@
                             <span x-show="!sidebarCollapsed" x-transition.opacity.duration.150ms>{{ $menu['name'] }}</span>
                         </div>
 
-                        @if($hasRoute)
+                        @if(!$hasRoute)
                             <div x-show="!sidebarCollapsed" 
                                 @click.prevent="open = !open" 
                                 class="p-1 hover:bg-indigo-200/50 rounded-md transition-colors">

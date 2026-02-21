@@ -16,7 +16,8 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\PermissionsController;
 use App\Http\Controllers\Admin\PosController;
 use App\Http\Controllers\Admin\PromoCodesController;
-use App\Http\Controllers\MenuController as AdminMenuController;
+use App\Http\Controllers\Admin\CustomersController;
+use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\CountriesController;
@@ -40,7 +41,10 @@ Route::middleware(['auth'])->group(function () {
         // Users Management
         Route::resource('users', UsersController::class)->except(['show']);
         Route::get('users/search', [UsersController::class, 'search'])->name('users.search');
+        Route::get('users/{user}', [UsersController::class, 'show'])->name('users.show');
         Route::get('users-data', [UsersController::class, 'get_data'])->name('users.get_data');
+        Route::get('customers', [CustomersController::class, 'index'])->name('customers.index');
+        Route::get('customers-data', [CustomersController::class, 'get_data'])->name('customers.get_data');
 
         // Orders Management
         Route::resource('orders', OrdersController::class);
@@ -122,11 +126,11 @@ Route::middleware(['auth'])->group(function () {
         });
 
         // Menu Management
-        Route::resource('menus', AdminMenuController::class);
-        Route::get('menus-data', [AdminMenuController::class, 'get_data'])->name('menus.get_data');
-        Route::get('menus/accessible/get', [AdminMenuController::class, 'get_accessible_menus'])->name('menus.accessible');
-        Route::post('menus/{menu}/attach-permissions', [AdminMenuController::class, 'attach_permissions'])->name('menus.attach_permissions');
-        Route::delete('menus/{menu}/permissions/{permission}', [AdminMenuController::class, 'detach_permission'])->name('menus.detach_permission');
+        Route::resource('menus', MenuController::class);
+        Route::get('menus-data', [MenuController::class, 'get_data'])->name('menus.get_data');
+        Route::get('menus/accessible/get', [MenuController::class, 'get_accessible_menus'])->name('menus.accessible');
+        Route::post('menus/{menu}/attach-permissions', [MenuController::class, 'attach_permissions'])->name('menus.attach_permissions');
+        Route::delete('menus/{menu}/permissions/{permission}', [MenuController::class, 'detach_permission'])->name('menus.detach_permission');
     });
 });
 

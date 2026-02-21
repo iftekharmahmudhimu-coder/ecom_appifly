@@ -18,9 +18,7 @@ use Yajra\DataTables\Facades\DataTables;
 
 class ProductsController extends Controller
 {
-    public function __construct(private readonly FileUploadService $fileUploadService)
-    {
-    }
+    public function __construct(private readonly FileUploadService $fileUploadService) {}
 
     /**
      * Display a listing of products.
@@ -50,7 +48,7 @@ class ProductsController extends Controller
             'title' => 'Products',
             'page_title' => 'Products Management',
             'breadcrumb' => [
-                ['title' => 'Catalog'],
+                ['title' => 'Products Management'],
                 ['title' => 'Products'],
             ],
             'columns' => $columns,
@@ -58,7 +56,7 @@ class ProductsController extends Controller
             'table_id' => 'products_table',
             'server_side' => true,
             'order' => [[10, 'desc']],
-            'action_button' => '<a href="' . route('admin.products.create') . '" class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium">Add Product</a>',
+            'action_button' => '<a href="' . route('admin.products.create') . '" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium"><i class="fas fa-plus"></i><span>Add Product</span></a>',
         ]);
     }
 
@@ -118,14 +116,21 @@ class ProductsController extends Controller
                 return $product->created_at->format('M d, Y');
             })
             ->addColumn('action', function (Product $product) {
-                return '<div class="flex items-center gap-2">
-                    <a href="' . route('admin.products.show', $product) . '" class="inline-flex items-center rounded-md bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100">View</a>
-                    <a href="' . route('admin.products.edit', $product) . '" class="inline-flex items-center rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Edit</a>
-                    <form action="' . route('admin.products.destroy', $product) . '" method="POST" onsubmit="return confirm(\'Are you sure you want to delete this product?\')">
-                        <input type="hidden" name="_token" value="' . csrf_token() . '">
-                        <input type="hidden" name="_method" value="DELETE">
-                        <button type="submit" class="inline-flex items-center rounded-md bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100">Delete</button>
-                    </form>
+                $show = route('admin.products.show', $product);
+                $edit = route('admin.products.edit', $product);
+
+                return '
+                <div class="flex items-center gap-2">
+                    <a href="' . $show . '" class="px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded bg-sky-50 text-sky-700 hover:bg-sky-100 transition">
+                        <i class="fas fa-eye"></i>View
+                    </a> 
+                    
+                    <a href="' . $edit . '" class="px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
+                        <i class="fas fa-pen"></i>Edit
+                    </a>
+                    <button type="button" onclick="deleteProduct(' . $product->id . ')" class="px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded bg-red-50 text-red-700 hover:bg-red-100 transition">
+                        <i class="fas fa-trash"></i>Delete
+                    </button>
                 </div>';
             })
             ->rawColumns(['thumbnail', 'name', 'sku', 'quantity', 'status', 'action'])
@@ -457,7 +462,7 @@ class ProductsController extends Controller
 
         return array_filter(
             $payload,
-            fn ($key) => isset($existingColumns[$key]),
+            fn($key) => isset($existingColumns[$key]),
             ARRAY_FILTER_USE_KEY
         );
     }

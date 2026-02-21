@@ -97,7 +97,7 @@
                         @foreach ($menu->permissions as $permission)
                             <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                                 <span class="text-sm text-gray-700">{{ $permission->name }}</span>
-                                <form action="{{ route('admin.menus.detachPermission', [$menu, $permission]) }}" method="POST" style="display:inline;">
+                                <form action="{{ route('admin.menus.detach_permission', [$menu, $permission]) }}" method="POST" style="display:inline;">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="text-red-600 hover:text-red-900 text-sm">Remove</button>

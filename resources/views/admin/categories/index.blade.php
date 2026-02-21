@@ -16,7 +16,7 @@
             <button type="button"
                     data-modal-trigger="category-modal"
                     @click="$dispatch('open-modal', 'category-modal'); window.dispatchEvent(new CustomEvent('open-modal', {detail: 'category-modal'}))"
-                    class="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition font-medium">
+                    class="btn btn-sm btn-primary">
                 <i class="fas fa-plus mr-2"></i>Add Category
             </button>
             {!! $action_button ?? '' !!}
@@ -40,7 +40,7 @@
     </x-datatable>
 
     <!-- Dynamic Modal Component (fields supplied here) -->
-    <x-dynamic-modal name="category-modal" title="Add Category" :action="route('admin.categories.store')" method="POST" submitText="Add Category" submitColor="amber"
+    <x-dynamic-modal name="category-modal" title="Add Category" :action="route('admin.categories.store')" method="POST" submitText="Add Category" submitColor="primary"
                       :storeRoute="route('admin.categories.store')" :updateRouteBase="route('admin.categories.index')">
         @csrf
         <input type="hidden" name="_method" id="form-method" value="POST">

@@ -27,19 +27,18 @@
         </div>
     @endif
 
-    <x-datatable title="All Menus" id="menusTable"
-        data-url="{{ route('admin.menus.index') }}"
-        data-columns='[{"data":"DT_RowIndex","orderable":false,"searchable":false},{"data":"name"},{"data":"icon"},{"data":"permissions","orderable":false,"searchable":false},{"data":"status","orderable":false,"searchable":false},{"data":"action","orderable":false,"searchable":false}]'
-        data-order='[[1,"asc"]]'
+    <x-datatable title="{{ $title ?? 'List' }}" :id="$table_id"
+        data-url="{{ $url }}"
+        :data-columns="json_encode($columns)"
+        :data-order="json_encode($order ?? [[0, 'desc']])"
     >
         <thead class="bg-gray-50">
             <tr>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">#</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Name</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Icon</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Permissions</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Status</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">Actions</th>
+                @foreach($columns as $column)
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
+                        {{ $column['th'] ?? ucfirst($column['data'] ?? '') }}
+                    </th>
+                @endforeach
             </tr>
         </thead>
     </x-datatable>

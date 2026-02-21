@@ -35,6 +35,7 @@ class UsersController extends Controller
             'title' => 'Users',
             'page_title' => 'Users Management',
             'breadcrumb' => [
+                ['title' => 'User Management'],
                 ['title' => 'Users'],
             ],
             'columns' => $columns,
@@ -42,7 +43,7 @@ class UsersController extends Controller
             'table_id' => 'users_table',
             'server_side' => true,
             'order' => [[5, 'desc']],
-            'action_button' => '<a href="' . route('admin.users.create') . '" class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium">Add User</a>',
+            'action_button' => '<a href="' . route('admin.users.create') . '" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium"><i class="fas fa-user-plus"></i><span>Add User</span></a>',
         ]);
     }
 
@@ -92,12 +93,9 @@ class UsersController extends Controller
             })
             ->addColumn('action', function ($user) {
                 return '<div class="flex items-center gap-2">
-                    <a href="' . route('admin.users.edit', $user->id) . '" class="inline-flex items-center rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Edit</a>
-                    <form action="' . route('admin.users.destroy', $user->id) . '" method="POST" onsubmit="return confirm(\'Are you sure you want to delete this user?\')">
-                        <input type="hidden" name="_token" value="' . csrf_token() . '">
-                        <input type="hidden" name="_method" value="DELETE">
-                        <button type="submit" class="inline-flex items-center rounded-md bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100">Delete</button>
-                    </form>
+                    <a href="' . route('admin.users.show', $user->id) . '" class="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-100"><i class="fas fa-eye"></i><span>View</span></a>
+                    <a href="' . route('admin.users.edit', $user->id) . '" class="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"><i class="fas fa-pen"></i><span>Edit</span></a>
+                    <button type="button" onclick="deleteUser(' . $user->id . ')" class="inline-flex items-center gap-1 rounded-md bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"><i class="fas fa-trash"></i><span>Delete</span></button>
                 </div>';
             })
             ->rawColumns(['avatar', 'name', 'roles', 'status', 'action'])

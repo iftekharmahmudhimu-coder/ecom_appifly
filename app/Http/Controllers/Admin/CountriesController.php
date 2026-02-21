@@ -34,7 +34,7 @@ class CountriesController extends Controller
             'table_id' => 'countries_table',
             'server_side' => true,
             'order' => [[1, 'asc']],
-            'action_button' => '<button type="button" id="addCountryBtn" class="inline-flex items-center px-4 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700 transition font-medium">Add Country</button>',
+            'action_button' => '<button type="button" id="addCountryBtn" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium"><i class="fas fa-plus"></i><span>Add Country</span></button>',
         ]);
     }
 
@@ -49,11 +49,11 @@ class CountriesController extends Controller
             })
             ->addColumn('action', function (Country $country) {
                 return '<div class="flex items-center gap-2">
-                    <button type="button" onclick="editCountry(' . $country->id . ')" class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-pink-200 bg-pink-50 text-pink-600 hover:bg-pink-100" title="Edit">
-                        <i class="fas fa-pen"></i>
+                    <button type="button" onclick="editCountry(' . $country->id . ')" class="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100" title="Edit">
+                        <i class="fas fa-pen"></i><span>Edit</span>
                     </button>
-                    <button type="button" onclick="deleteCountry(' . $country->id . ', this)" class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-red-200 bg-red-50 text-red-600 hover:bg-red-100" title="Delete">
-                        <i class="fas fa-trash"></i>
+                    <button type="button" onclick="deleteCountry(' . $country->id . ', this)" class="inline-flex items-center gap-1 rounded-md bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100" title="Delete">
+                        <i class="fas fa-trash"></i><span>Delete</span>
                     </button>
                 </div>';
             })

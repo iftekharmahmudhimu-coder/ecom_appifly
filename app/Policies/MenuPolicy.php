@@ -7,12 +7,17 @@ use App\Models\User;
 
 class MenuPolicy
 {
+    private function canManage(User $user, string $permission): bool
+    {
+        return $user->can($permission) || (bool) ($user->is_superadmin ?? false) || (bool) ($user->is_superuser ?? false);
+    }
+
     /**
      * Determine whether the user can view any models.
      */
     public function viewAny(User $user): bool
     {
-        return $user->can('view-menu') || $user->is_superadmin;
+        return $this->canManage($user, 'view_menu');
     }
 
     /**
@@ -20,7 +25,7 @@ class MenuPolicy
      */
     public function view(User $user, Menu $menu): bool
     {
-        return $user->can('view-menu') || $user->is_superadmin;
+        return $this->canManage($user, 'view_menu');
     }
 
     /**
@@ -28,7 +33,7 @@ class MenuPolicy
      */
     public function create(User $user): bool
     {
-        return $user->can('create-menu') || $user->is_superadmin;
+        return $this->canManage($user, 'create_menu');
     }
 
     /**
@@ -36,7 +41,7 @@ class MenuPolicy
      */
     public function update(User $user, Menu $menu): bool
     {
-        return $user->can('update-menu') || $user->is_superadmin;
+        return $this->canManage($user, 'edit_menu');
     }
 
     /**
@@ -44,7 +49,7 @@ class MenuPolicy
      */
     public function delete(User $user, Menu $menu): bool
     {
-        return $user->can('delete-menu') || $user->is_superadmin;
+        return $this->canManage($user, 'delete_menu');
     }
 
     /**
@@ -52,7 +57,7 @@ class MenuPolicy
      */
     public function restore(User $user, Menu $menu): bool
     {
-        return $user->can('restore-menu') || $user->is_superadmin;
+        return $this->canManage($user, 'restore_menu');
     }
 
     /**
@@ -60,6 +65,6 @@ class MenuPolicy
      */
     public function forceDelete(User $user, Menu $menu): bool
     {
-        return $user->can('force-delete-menu') || $user->is_superadmin;
+        return $this->canManage($user, 'force_delete_menu');
     }
 }

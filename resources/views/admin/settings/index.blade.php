@@ -33,6 +33,7 @@
             <div x-show="activeTab === 'general'" x-transition class="space-y-6">
                 <form method="POST" action="{{ route('admin.settings.update') }}" class="space-y-6">
                     @csrf
+                    <input type="hidden" name="setting_type" value="general">
 
                     <div>
                         <label for="app_name" class="block text-sm font-medium text-gray-900 mb-2">Application Name</label>
@@ -59,6 +60,7 @@
             <div x-show="activeTab === 'email'" x-transition class="space-y-6">
                 <form method="POST" action="{{ route('admin.settings.update') }}" class="space-y-6">
                     @csrf
+                    <input type="hidden" name="setting_type" value="email">
 
                     <div>
                         <label for="mail_driver" class="block text-sm font-medium text-gray-900 mb-2">Mail Driver</label>
@@ -90,6 +92,7 @@
             <div x-show="activeTab === 'security'" x-transition class="space-y-6">
                 <form method="POST" action="{{ route('admin.settings.update') }}" class="space-y-6">
                     @csrf
+                    <input type="hidden" name="setting_type" value="security">
 
                     <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
                         <h4 class="text-sm font-semibold text-blue-900 mb-2">Security Recommendations</h4>

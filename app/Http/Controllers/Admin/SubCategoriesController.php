@@ -42,7 +42,12 @@ class SubCategoriesController extends Controller
                 ->addColumn('action', function ($sub) {
                     $show = route('admin.sub_categories.show', $sub->id);
                     $edit = route('admin.sub_categories.edit', $sub->id);
-                    return '<a href="' . $show . '" class="text-indigo-600">View</a> | <a href="' . $edit . '" class="text-blue-600">Edit</a>';
+                    return '<a href="' . $show . '" class="px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
+                                <i class="fas fa-eye"></i>View
+                            </a> 
+                            <a href="' . $edit . '" class="px-3 py-1 inline-flex items-center gap-1 text-xs font-medium rounded bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
+                                <i class="fas fa-edit"></i>Edit
+                            </a>';
                 })
                 ->rawColumns(['is_active', 'action'])
                 ->make(true);
@@ -52,6 +57,10 @@ class SubCategoriesController extends Controller
             'title' => 'Sub Categories',
             'url' => route('admin.sub_categories.index'),
             'table_id' => 'sub_categories_table',
+            'breadcrumb' => [
+                ['title' => 'Products Management'],
+                ['title' => 'Sub Categories']
+            ],
             'columns' => $columns,
             'server_side' => true,
             'action_button' => '<a href="' . route('admin.sub_categories.create') . '" class="btn btn-sm btn-primary"><i class="fas fa-plus me-2"></i>Add Sub Category</a>',

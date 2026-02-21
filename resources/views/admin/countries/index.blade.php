@@ -8,15 +8,7 @@
         <div>
             <h1 class="text-3xl font-bold text-gray-900">{{ $page_title ?? $title }}</h1>
         </div>
-        <div class="flex gap-3">
-            <button type="button"
-                    id="addCountryBtn"
-                    data-modal-trigger="country-modal"
-                    @click="$dispatch('open-modal', 'country-modal'); window.dispatchEvent(new CustomEvent('open-modal', {detail: 'country-modal'}))"
-                    class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition font-medium">
-                <i class="fas fa-plus mr-2"></i>Add Country
-            </button>
-        </div>
+        <div>{!! $action_button ?? '' !!}</div>
     </div>
 
     <x-datatable title="{{ $title ?? 'List' }}" :id="$table_id"
