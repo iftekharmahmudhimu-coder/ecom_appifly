@@ -5,95 +5,127 @@
         ['label' => $order->order_number],
     ]" />
 
-    <div class="flex flex-wrap items-start justify-between gap-4">
-        <div>
-            <h1 class="text-3xl font-bold text-gray-900">Order {{ $order->order_number }}</h1>
-            <p class="mt-1 text-sm text-gray-600">Placed on {{ $order->created_at->format('M d, Y H:i') }}</p>
-        </div>
-
-        <div class="flex gap-3">
-            <a href="{{ route('admin.orders.edit', $order) }}" class="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600">Edit</a>
-            <a href="{{ route('admin.orders.index') }}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Back</a>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 class="text-lg font-semibold text-slate-900">Order Details</h2>
-            <dl class="mt-4 space-y-3 text-sm">
-                <div class="flex justify-between gap-4"><dt class="text-slate-500">Order Number</dt><dd class="font-medium text-slate-900">{{ $order->order_number }}</dd></div>
-                <div class="flex justify-between gap-4"><dt class="text-slate-500">Status</dt><dd>
-                    @php
-                        $statusClass = [
-                            'pending' => 'bg-amber-100 text-amber-800',
-                            'processing' => 'bg-blue-100 text-blue-800',
-                            'shipped' => 'bg-violet-100 text-violet-800',
-                            'delivered' => 'bg-emerald-100 text-emerald-800',
-                            'cancelled' => 'bg-rose-100 text-rose-800',
-                        ][$order->status] ?? 'bg-slate-100 text-slate-800';
-                    @endphp
-                    <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $statusClass }}">{{ ucfirst($order->status) }}</span>
-                </dd></div>
-                <div class="flex justify-between gap-4"><dt class="text-slate-500">Amount</dt><dd class="font-medium text-slate-900">{{ $order->currency }} {{ number_format($order->total_amount, 2) }}</dd></div>
-                <div class="flex justify-between gap-4"><dt class="text-slate-500">Sub Total</dt><dd class="font-medium text-slate-900">{{ $order->currency }} {{ number_format($order->sub_total ?? $order->total_amount, 2) }}</dd></div>
-                <div class="flex justify-between gap-4"><dt class="text-slate-500">Manual Discount</dt><dd class="font-medium text-slate-900">- {{ $order->currency }} {{ number_format($order->manual_discount_amount ?? 0, 2) }}</dd></div>
-                <div class="flex justify-between gap-4"><dt class="text-slate-500">Promo Code</dt><dd class="font-medium text-slate-900">{{ $order->promo_code ?: 'N/A' }}</dd></div>
-                <div class="flex justify-between gap-4"><dt class="text-slate-500">Promo Discount</dt><dd class="font-medium text-slate-900">- {{ $order->currency }} {{ number_format($order->promo_discount_amount ?? 0, 2) }}</dd></div>
-                <div class="flex justify-between gap-4"><dt class="text-slate-500">Tax Amount</dt><dd class="font-medium text-slate-900">{{ $order->currency }} {{ number_format($order->tax_amount ?? 0, 2) }}</dd></div>
-                <div class="flex justify-between gap-4"><dt class="text-slate-500">Payment</dt><dd class="font-medium text-slate-900">{{ $order->payment_method }}</dd></div>
-            </dl>
-        </div>
-
-        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 class="text-lg font-semibold text-slate-900">Customer</h2>
-            <dl class="mt-4 space-y-3 text-sm">
-                <div class="flex justify-between gap-4"><dt class="text-slate-500">Name</dt><dd class="font-medium text-slate-900">{{ $order->user?->name ?? 'N/A' }}</dd></div>
-                <div class="flex justify-between gap-4"><dt class="text-slate-500">Email</dt><dd class="font-medium text-slate-900">{{ $order->user?->email ?? 'N/A' }}</dd></div>
-                <div class="flex justify-between gap-4"><dt class="text-slate-500">Created</dt><dd class="font-medium text-slate-900">{{ $order->created_at->format('M d, Y H:i') }}</dd></div>
-                <div class="flex justify-between gap-4"><dt class="text-slate-500">Updated</dt><dd class="font-medium text-slate-900">{{ $order->updated_at->format('M d, Y H:i') }}</dd></div>
-            </dl>
-        </div>
-
-        @if($order->items->count() > 0)
-            <div class="lg:col-span-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 class="text-lg font-semibold text-slate-900">Order Items</h2>
-
-                <div class="mt-4 overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-200">
-                        <thead class="bg-slate-50">
-                            <tr>
-                                <th class="px-4 py-2 text-left text-xs font-semibold uppercase text-slate-500">Product</th>
-                                <th class="px-4 py-2 text-left text-xs font-semibold uppercase text-slate-500">SKU</th>
-                                <th class="px-4 py-2 text-left text-xs font-semibold uppercase text-slate-500">Color</th>
-                                <th class="px-4 py-2 text-left text-xs font-semibold uppercase text-slate-500">Size</th>
-                                <th class="px-4 py-2 text-right text-xs font-semibold uppercase text-slate-500">Qty</th>
-                                <th class="px-4 py-2 text-right text-xs font-semibold uppercase text-slate-500">Unit Price</th>
-                                <th class="px-4 py-2 text-right text-xs font-semibold uppercase text-slate-500">Line Total</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 bg-white">
-                            @foreach($order->items as $item)
-                                <tr>
-                                    <td class="px-4 py-2 text-sm font-medium text-slate-800">{{ $item->product_name }}</td>
-                                    <td class="px-4 py-2 text-sm text-slate-600">{{ $item->sku ?: '-' }}</td>
-                                    <td class="px-4 py-2 text-sm text-slate-600">{{ $item->color_name ?: '-' }}</td>
-                                    <td class="px-4 py-2 text-sm text-slate-600">{{ $item->size_name ?: '-' }}</td>
-                                    <td class="px-4 py-2 text-right text-sm text-slate-700">{{ $item->quantity }}</td>
-                                    <td class="px-4 py-2 text-right text-sm text-slate-700">{{ $order->currency }} {{ number_format($item->unit_price, 2) }}</td>
-                                    <td class="px-4 py-2 text-right text-sm font-semibold text-slate-800">{{ $order->currency }} {{ number_format($item->line_total, 2) }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <div class="space-y-6 xl:col-span-2">
+            <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
+                    <h1 class="text-3xl font-bold text-slate-900">Order Details</h1>
+                    <div class="flex flex-wrap gap-2">
+                        {{-- <button type="button" class="btn btn-sm btn-ghost" disabled>
+                            <i class="fas fa-barcode mr-2"></i>Attach Product Barcode
+                        </button> --}}
+                        <a href="{{ route('admin.orders.payment_slip', $order) }}" class="btn btn-sm btn-ghost">
+                            <i class="fas fa-download mr-2"></i>Payment Slip
+                        </a>
+                        <a href="{{ route('admin.orders.invoice', $order) }}" class="btn btn-sm btn-ghost">
+                            <i class="fas fa-file-invoice mr-2"></i>Download Invoice
+                        </a>
+                    </div>
                 </div>
-            </div>
-        @endif
 
-        @if($order->notes)
-            <div class="lg:col-span-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 class="text-lg font-semibold text-slate-900">Notes</h2>
-                <p class="mt-3 text-sm text-slate-700">{{ $order->notes }}</p>
-            </div>
-        @endif
+                <div class="grid grid-cols-1 gap-4 px-6 py-5 md:grid-cols-2">
+                    <dl class="space-y-2 text-sm">
+                        <div class="flex justify-between"><dt class="text-slate-500">Order ID:</dt><dd class="font-semibold text-slate-900">{{ $order->order_number }}</dd></div>
+                        <div class="flex justify-between"><dt class="text-slate-500">Payment Status:</dt><dd class="font-semibold text-slate-900">{{ $summary['due_amount'] > 0 ? 'Pending' : 'Paid' }}</dd></div>
+                        <div class="flex justify-between"><dt class="text-slate-500">Payment Method:</dt><dd class="font-semibold text-slate-900">{{ $order->payment_method }}</dd></div>
+                    </dl>
+                    <dl class="space-y-2 text-sm">
+                        <div class="flex justify-between"><dt class="text-slate-500">Order Status:</dt><dd class="font-semibold text-slate-900">{{ ucfirst($order->status) }}</dd></div>
+                        <div class="flex justify-between"><dt class="text-slate-500">Order Date:</dt><dd class="font-semibold text-slate-900">{{ $order->created_at->format('M d, Y') }}</dd></div>
+                        <div class="flex justify-between"><dt class="text-slate-500">Delivery Date:</dt><dd class="font-semibold text-slate-900">-</dd></div>
+                    </dl>
+                </div>
+
+                <div class="px-3 pb-4">
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="min-w-full divide-y divide-slate-200 text-sm">
+                            <thead class="bg-slate-50 text-xs uppercase text-slate-600">
+                                <tr>
+                                    <th class="px-3 py-3 text-left">SL</th>
+                                    <th class="px-3 py-3 text-left">Product</th>
+                                    <th class="px-3 py-3 text-left">Shop</th>
+                                    <th class="px-3 py-3 text-right">Quantity</th>
+                                    <th class="px-3 py-3 text-right">Size</th>
+                                    <th class="px-3 py-3 text-right">Color</th>
+                                    <th class="px-3 py-3 text-right">Price</th>
+                                    <th class="px-3 py-3 text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 bg-white">
+                                @foreach($order->items as $index => $item)
+                                    <tr>
+                                        <td class="px-3 py-3">{{ $index + 1 }}</td>
+                                        <td class="px-3 py-3 font-medium text-slate-900">{{ $item->product_name }}</td>
+                                        <td class="px-3 py-3 text-slate-600">{{ $item->product?->seller?->shop_name ?? 'N/A' }}</td>
+                                        <td class="px-3 py-3 text-right">{{ $item->quantity }}</td>
+                                        <td class="px-3 py-3 text-right">{{ $item->size_name ?: '-' }}</td>
+                                        <td class="px-3 py-3 text-right">{{ $item->color_name ?: '-' }}</td>
+                                        <td class="px-3 py-3 text-right">${{ number_format((float) $item->unit_price, 2) }}</td>
+                                        <td class="px-3 py-3 text-right font-semibold text-slate-900">${{ number_format((float) $item->line_total, 2) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="px-6 pb-6">
+                    <div class="ml-auto w-full max-w-sm rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+                        <div class="flex justify-between py-1"><span class="text-slate-600">Sub Total</span><span class="font-medium">${{ number_format($summary['sub_total'], 2) }}</span></div>
+                        <div class="flex justify-between py-1"><span class="text-slate-600">Coupon Discount</span><span class="font-medium">-${{ number_format($summary['discount_total'], 2) }}</span></div>
+                        <div class="flex justify-between py-1"><span class="text-slate-600">Delivery Charge</span><span class="font-medium">${{ number_format($summary['shipping'], 2) }}</span></div>
+                        <div class="flex justify-between py-1"><span class="text-slate-600">VAT</span><span class="font-medium">${{ number_format($summary['vat_amount'], 2) }}</span></div>
+                        <div class="flex justify-between py-1"><span class="text-slate-600">GST</span><span class="font-medium">${{ number_format($summary['gst_amount'], 2) }}</span></div>
+                        <div class="mt-2 border-t border-slate-300 pt-2 text-base font-bold text-slate-900 flex justify-between"><span>Grand Total</span><span>${{ number_format($summary['grand_total'], 2) }}</span></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <h2 class="border-b border-slate-200 px-6 py-4 text-2xl font-bold text-slate-900">Customer Info</h2>
+                <div class="grid grid-cols-1 gap-2 px-6 py-4 text-sm md:grid-cols-2">
+                    <div class="flex justify-between md:block"><span class="text-slate-500">Name:</span> <span class="font-semibold text-slate-900">{{ $order->user?->name ?? 'N/A' }}</span></div>
+                    <div class="flex justify-between md:block"><span class="text-slate-500">Phone:</span> <span class="font-semibold text-slate-900">{{ $order->user?->phone ?? 'N/A' }}</span></div>
+                    <div class="flex justify-between md:block"><span class="text-slate-500">Email:</span> <span class="font-semibold text-slate-900">{{ $order->user?->email ?? 'N/A' }}</span></div>
+                </div>
+            </section>
+        </div>
+
+        <div class="space-y-6">
+            <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <h2 class="border-b border-slate-200 px-6 py-4 text-2xl font-bold text-slate-900">Order & Shipping Info</h2>
+                <form method="POST" action="{{ route('admin.orders.update_status', $order) }}" class="space-y-4 px-6 py-4">
+                    @csrf
+                    @method('PATCH')
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-slate-600">Change Order Status</label>
+                        <select name="status" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            @foreach(['pending', 'processing', 'shipped', 'delivered', 'cancelled'] as $status)
+                                <option value="{{ $status }}" @selected($order->status === $status)>{{ ucfirst($status) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Update Status</button>
+                </form>
+                <div class="border-t border-slate-200 px-6 py-4 text-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-600">Payment Status</span>
+                        <span class="font-semibold text-slate-900">{{ $summary['due_amount'] > 0 ? 'Pending' : 'Paid' }}</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <h2 class="border-b border-slate-200 px-6 py-4 text-2xl font-bold text-slate-900">Shipping Address</h2>
+                <div class="space-y-3 px-6 py-4 text-sm">
+                    <div class="flex justify-between"><span class="text-slate-500">Name:</span><span class="font-semibold text-slate-900">{{ $order->user?->name ?? 'N/A' }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Phone:</span><span class="font-semibold text-slate-900">{{ $order->user?->phone ?? 'N/A' }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Address Type:</span><span class="font-semibold text-slate-900">home</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Area:</span><span class="font-semibold text-slate-900">-</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Post Code:</span><span class="font-semibold text-slate-900">-</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Address Line:</span><span class="font-semibold text-slate-900">{{ $order->user?->address ?? 'N/A' }}</span></div>
+                </div>
+            </section>
+        </div>
     </div>
 </x-admin-layout>

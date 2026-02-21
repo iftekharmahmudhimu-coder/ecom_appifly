@@ -50,6 +50,8 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('orders', OrdersController::class);
         Route::get('orders-data', [OrdersController::class, 'get_data'])->name('orders.get_data');
         Route::patch('orders/{order}/status', [OrdersController::class, 'update_status'])->name('orders.update_status');
+        Route::get('orders/{order}/invoice', [OrdersController::class, 'invoice_pdf'])->name('orders.invoice');
+        Route::get('orders/{order}/payment-slip', [OrdersController::class, 'payment_slip_pdf'])->name('orders.payment_slip');
 
         // POS
         Route::get('pos', [PosController::class, 'index'])->name('pos.index');

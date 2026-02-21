@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -131,8 +132,10 @@ class OrdersController extends Controller
      */
     public function show(Order $order)
     {
-        $order->load(['user', 'items.product']);
-        return view('admin.orders.show', compact('order'));
+        $order = $this->loadOrderRelations($order);
+        $summary = $this->buildSummary($order);
+
+        return view('admin.orders.show', compact('order', 'summary'));
     }
 
     /**
@@ -201,6 +204,34 @@ class OrdersController extends Controller
     }
 
     /**
+     * Generate invoice PDF.
+     */
+    public function invoice_pdf(Order $order)
+    {
+        $order = $this->loadOrderRelations($order);
+        $summary = $this->buildSummary($order);
+
+        $pdf = Pdf::loadView('admin.orders.pdf.invoice', compact('order', 'summary'))
+            ->setPaper('a4', 'portrait');
+
+        return $pdf->download("invoice-{$order->order_number}.pdf");
+    }
+
+    /**
+     * Generate payment slip PDF.
+     */
+    public function payment_slip_pdf(Order $order)
+    {
+        $order = $this->loadOrderRelations($order);
+        $summary = $this->buildSummary($order);
+
+        $pdf = Pdf::loadView('admin.orders.pdf.payment-slip', compact('order', 'summary'))
+            ->setPaper('a4', 'portrait');
+
+        return $pdf->download("payment-slip-{$order->order_number}.pdf");
+    }
+
+    /**
      * Update order status via AJAX
      */
     public function update_status(Request $request, Order $order)
@@ -222,5 +253,47 @@ class OrdersController extends Controller
                 'message' => 'Failed to update order status: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    private function loadOrderRelations(Order $order): Order
+    {
+        $order->load([
+            'user',
+            'items.product.seller',
+        ]);
+
+        return $order;
+    }
+
+    private function buildSummary(Order $order): array
+    {
+        $subTotal = (float) ($order->sub_total ?? $order->items->sum('line_total'));
+        $manualDiscount = (float) ($order->manual_discount_amount ?? 0);
+        $promoDiscount = (float) ($order->promo_discount_amount ?? 0);
+        $taxAmount = (float) ($order->tax_amount ?? 0);
+        $shipping = 0.0;
+        $grandTotal = (float) ($order->total_amount ?? 0);
+
+        $paidAmount = in_array($order->status, ['delivered'], true) ? $grandTotal : 0.0;
+        $dueAmount = max($grandTotal - $paidAmount, 0);
+        $discountTotal = $manualDiscount + $promoDiscount;
+
+        $vatGstBase = max($subTotal - $discountTotal, 0);
+        $vatAmount = round($vatGstBase * 0.40 * 0.05, 2);
+        $gstAmount = max(round($taxAmount - $vatAmount, 2), 0);
+
+        return [
+            'sub_total' => $subTotal,
+            'manual_discount' => $manualDiscount,
+            'promo_discount' => $promoDiscount,
+            'discount_total' => $discountTotal,
+            'shipping' => $shipping,
+            'vat_amount' => $vatAmount,
+            'gst_amount' => $gstAmount,
+            'tax' => $taxAmount,
+            'grand_total' => $grandTotal,
+            'paid_amount' => $paidAmount,
+            'due_amount' => $dueAmount,
+        ];
     }
 }
