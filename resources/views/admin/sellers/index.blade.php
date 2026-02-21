@@ -29,36 +29,45 @@
         </thead>
     </x-datatable>
 
+    <script>
+    window.deleteSeller = function(id) {
+        if (!confirm('Are you sure you want to delete this seller?')) {
+            return;
+        }
+
+        const deleteUrl = @json(route('admin.sellers.destroy', ['seller' => '__ID__'])).replace('__ID__', String(id));
+        fetch(deleteUrl, {
+            method: 'DELETE',
+            credentials: 'same-origin',
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            }
+        }).then(async (response) => {
+            const contentType = response.headers.get('content-type') || '';
+            const data = contentType.includes('application/json') ? await response.json() : null;
+            if (!response.ok || (data && data.success === false)) {
+                throw new Error((data && data.message) ? data.message : 'Failed to delete seller');
+            }
+
+            if (window.jQuery && window.jQuery.fn.DataTable.isDataTable('#sellers_table')) {
+                window.jQuery('#sellers_table').DataTable().ajax.reload(null, false);
+            } else {
+                window.location.reload();
+            }
+        }).catch(() => {
+            const fallbackForm = document.createElement('form');
+            fallbackForm.method = 'POST';
+            fallbackForm.action = deleteUrl;
+            fallbackForm.innerHTML = `
+                <input type="hidden" name="_token" value="${document.querySelector('meta[name="csrf-token"]').getAttribute('content')}">
+                <input type="hidden" name="_method" value="DELETE">
+            `;
+            document.body.appendChild(fallbackForm);
+            fallbackForm.submit();
+        });
+    };
+    </script>
 </x-admin-layout>
-
-@push('scripts')
-<script>
-function deleteSeller(id) {
-    if (!confirm('Are you sure you want to delete this seller?')) {
-        return;
-    }
-
-    const deleteUrl = @json(route('admin.sellers.destroy', ['seller' => '__ID__'])).replace('__ID__', id);
-    fetch(deleteUrl, {
-        method: 'DELETE',
-        headers: {
-            'X-CSRF-TOKEN': document.querySelector('meta[name=\"csrf-token\"]').getAttribute('content'),
-            'X-Requested-With': 'XMLHttpRequest',
-            'Accept': 'application/json'
-        }
-    }).then(async (response) => {
-        const data = await response.json();
-        if (!response.ok || !data.success) {
-            throw new Error(data.message || 'Failed to delete seller');
-        }
-
-        if (window.jQuery && window.jQuery.fn.DataTable.isDataTable('#sellers_table')) {
-            window.jQuery('#sellers_table').DataTable().ajax.reload(null, false);
-        }
-    }).catch((error) => {
-        alert(error.message);
-    });
-}
-</script>
-@endpush
 
