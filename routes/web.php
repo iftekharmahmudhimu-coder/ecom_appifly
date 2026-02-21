@@ -131,15 +131,10 @@ Route::middleware(['auth'])->group(function () {
         Route::get('menus/accessible/get', [MenuController::class, 'get_accessible_menus'])->name('menus.accessible');
         Route::post('menus/{menu}/attach-permissions', [MenuController::class, 'attach_permissions'])->name('menus.attach_permissions');
         Route::delete('menus/{menu}/permissions/{permission}', [MenuController::class, 'detach_permission'])->name('menus.detach_permission');
+
+        Route::get('countries/get_data', [CountriesController::class, 'get_data'])->name('countries.get_data');
+        Route::resource('countries', CountriesController::class);
     });
 });
 
 require __DIR__ . '/auth.php';
-Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/countries', [CountriesController::class, 'index'])->name('countries.index');
-    Route::get('/countries-data', [CountriesController::class, 'get_data'])->name('countries.get_data');
-    Route::post('/countries', [CountriesController::class, 'store'])->name('countries.store');
-    Route::get('/countries/{country}/edit', [CountriesController::class, 'edit'])->name('countries.edit');
-    Route::put('/countries/{country}', [CountriesController::class, 'update'])->name('countries.update');
-    Route::delete('/countries/{country}', [CountriesController::class, 'destroy'])->name('countries.destroy');
-});
