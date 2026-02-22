@@ -25,9 +25,11 @@
 
                 <div class="grid grid-cols-1 gap-4 px-6 py-5 md:grid-cols-2">
                     <dl class="space-y-2 text-sm">
+                        @php($paymentStatusLabel = ucfirst($order->payment_status ?? ($summary['due_amount'] > 0 ? 'pending' : 'paid')))
                         <div class="flex justify-between"><dt class="text-slate-500">Order ID:</dt><dd class="font-semibold text-slate-900">{{ $order->order_number }}</dd></div>
-                        <div class="flex justify-between"><dt class="text-slate-500">Payment Status:</dt><dd class="font-semibold text-slate-900">{{ $summary['due_amount'] > 0 ? 'Pending' : 'Paid' }}</dd></div>
+                        <div class="flex justify-between"><dt class="text-slate-500">Payment Status:</dt><dd class="font-semibold text-slate-900">{{ $paymentStatusLabel }}</dd></div>
                         <div class="flex justify-between"><dt class="text-slate-500">Payment Method:</dt><dd class="font-semibold text-slate-900">{{ $order->payment_method }}</dd></div>
+                        <div class="flex justify-between"><dt class="text-slate-500">Payment Reference:</dt><dd class="font-semibold text-slate-900">{{ $order->payment_reference ?: '-' }}</dd></div>
                     </dl>
                     <dl class="space-y-2 text-sm">
                         <div class="flex justify-between"><dt class="text-slate-500">Order Status:</dt><dd class="font-semibold text-slate-900">{{ ucfirst($order->status) }}</dd></div>
@@ -114,9 +116,26 @@
                 <div class="border-t border-slate-200 px-6 py-4 text-sm">
                     <div class="flex items-center justify-between">
                         <span class="text-slate-600">Payment Status</span>
-                        <span class="font-semibold text-slate-900">{{ $summary['due_amount'] > 0 ? 'Pending' : 'Paid' }}</span>
+                        <span class="font-semibold text-slate-900">{{ ucfirst($order->payment_status ?? ($summary['due_amount'] > 0 ? 'pending' : 'paid')) }}</span>
                     </div>
                 </div>
+                <form method="POST" action="{{ route('admin.orders.update_payment', $order) }}" class="space-y-4 border-t border-slate-200 px-6 py-4">
+                    @csrf
+                    @method('PATCH')
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-slate-600">Payment Status</label>
+                        <select name="payment_status" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            @foreach(['pending', 'paid', 'failed', 'refunded'] as $paymentStatus)
+                                <option value="{{ $paymentStatus }}" @selected(($order->payment_status ?? 'pending') === $paymentStatus)>{{ ucfirst($paymentStatus) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-slate-600">Payment Reference</label>
+                        <input name="payment_reference" type="text" value="{{ old('payment_reference', $order->payment_reference) }}" placeholder="Transaction/reference ID" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <button type="submit" class="w-full btn btn-sm btn-primary">Update Payment</button>
+                </form>
                 <div class="border-t border-slate-200 px-6 py-4 text-sm">
                     <details open>
                         <summary class="cursor-pointer text-sm font-semibold text-slate-900">Status History</summary>
@@ -150,12 +169,13 @@
             <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <h2 class="border-b border-slate-200 px-6 py-4 text-2xl font-bold text-slate-900">Shipping Address</h2>
                 <div class="space-y-3 px-6 py-4 text-sm">
+                    @php($shippingAddress = $order->customerAddress)
                     <div class="flex justify-between"><span class="text-slate-500">Name:</span><span class="font-semibold text-slate-900">{{ $order->user?->name ?? 'N/A' }}</span></div>
                     <div class="flex justify-between"><span class="text-slate-500">Phone:</span><span class="font-semibold text-slate-900">{{ $order->user?->phone ?? 'N/A' }}</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">Address Type:</span><span class="font-semibold text-slate-900">home</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">Area:</span><span class="font-semibold text-slate-900">-</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">Post Code:</span><span class="font-semibold text-slate-900">-</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">Address Line:</span><span class="font-semibold text-slate-900">{{ $order->user?->address ?? 'N/A' }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Address Type:</span><span class="font-semibold text-slate-900">{{ $shippingAddress?->type ? ucfirst($shippingAddress->type) : '-' }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Area:</span><span class="font-semibold text-slate-900">{{ $shippingAddress?->area ?? '-' }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Post Code:</span><span class="font-semibold text-slate-900">{{ $shippingAddress?->post_code ?? '-' }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Address Line:</span><span class="font-semibold text-slate-900">{{ $shippingAddress?->address ?? ($order->user?->address ?? 'N/A') }}</span></div>
                 </div>
             </section>
         </div>

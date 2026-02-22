@@ -43,13 +43,14 @@ Route::middleware(['auth'])->group(function () {
         Route::get('users/search', [UsersController::class, 'search'])->name('users.search');
         Route::get('users/{user}', [UsersController::class, 'show'])->name('users.show');
         Route::get('users-data', [UsersController::class, 'get_data'])->name('users.get_data');
-        Route::get('customers', [CustomersController::class, 'index'])->name('customers.index');
+        Route::resource('customers', CustomersController::class)->only(['index', 'create', 'store', 'edit', 'update']);
         Route::get('customers-data', [CustomersController::class, 'get_data'])->name('customers.get_data');
 
         // Orders Management
         Route::resource('orders', OrdersController::class);
         Route::get('orders-data', [OrdersController::class, 'get_data'])->name('orders.get_data');
         Route::patch('orders/{order}/status', [OrdersController::class, 'update_status'])->name('orders.update_status');
+        Route::patch('orders/{order}/payment', [OrdersController::class, 'update_payment'])->name('orders.update_payment');
         Route::get('orders/{order}/invoice', [OrdersController::class, 'invoice_pdf'])->name('orders.invoice');
         Route::get('orders/{order}/payment-slip', [OrdersController::class, 'payment_slip_pdf'])->name('orders.payment_slip');
 

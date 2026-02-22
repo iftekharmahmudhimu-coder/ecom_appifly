@@ -8,6 +8,7 @@
         <div>
             <h1 class="text-3xl font-bold text-gray-900">{{ $page_title ?? $title }}</h1>
         </div>
+        <div>{!! $action_button ?? '' !!}</div>
     </div>
 
     <x-datatable title="{{ $title ?? 'List' }}" :id="$table_id"

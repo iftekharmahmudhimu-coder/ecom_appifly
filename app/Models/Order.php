@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\CustomerAddress;
 use App\Models\OrderItem;
 use App\Models\OrderStatusHistory;
 use App\Models\PromoCode;
@@ -14,6 +15,7 @@ class Order extends Model
 
     protected $fillable = [
         'user_id',
+        'customer_address_id',
         'promo_code_id',
         'order_number',
         'status',
@@ -21,6 +23,8 @@ class Order extends Model
         'total_amount',
         'currency',
         'payment_method',
+        'payment_status',
+        'payment_reference',
         'promo_code',
         'manual_discount_amount',
         'promo_discount_amount',
@@ -42,6 +46,11 @@ class Order extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function customerAddress()
+    {
+        return $this->belongsTo(CustomerAddress::class, 'customer_address_id');
     }
 
     /**

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Yajra\DataTables\Facades\DataTables;
 
 class CustomersController extends Controller
@@ -26,6 +28,7 @@ class CustomersController extends Controller
             ['data' => 'email', 'name' => 'email', 'th' => 'Email'],
             ['data' => 'status', 'name' => 'is_active', 'th' => 'Status', 'orderable' => false, 'searchable' => false],
             ['data' => 'created_at', 'name' => 'created_at', 'th' => 'Joined'],
+            ['data' => 'action', 'name' => 'action', 'th' => 'Action', 'orderable' => false, 'searchable' => false],
         ];
 
         return view('admin.customers.index', [
@@ -40,6 +43,7 @@ class CustomersController extends Controller
             'table_id' => 'customers_table',
             'server_side' => true,
             'order' => [[6, 'desc']],
+            'action_button' => '<a href="' . route('admin.customers.create') . '" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium"><i class="fas fa-user-plus"></i><span>Add Customer</span></a>',
         ]);
     }
 
@@ -71,7 +75,121 @@ class CustomersController extends Controller
             ->addColumn('created_at', function ($customer) {
                 return $customer->created_at?->format('M d, Y') ?? '-';
             })
-            ->rawColumns(['name', 'status'])
+            ->addColumn('action', function ($customer) {
+                return '<div class="flex items-center gap-2">'
+                    . '<a href="' . route('admin.customers.edit', $customer) . '" class="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"><i class="fas fa-pen"></i><span>Edit</span></a>'
+                    . '</div>';
+            })
+            ->rawColumns(['name', 'status', 'action'])
             ->make(true);
+    }
+
+    public function create()
+    {
+        return view('admin.customers.create');
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:60', 'unique:users,phone'],
+            'email' => ['nullable', 'email', 'max:255', 'unique:users,email'],
+            'is_active' => ['nullable', 'boolean'],
+            'addresses' => ['nullable', 'array'],
+            'addresses.*.type' => ['required_with:addresses', 'in:home,office'],
+            'addresses.*.address' => ['required_with:addresses', 'string'],
+            'addresses.*.area' => ['nullable', 'string', 'max:255'],
+            'addresses.*.post_code' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        try {
+            $userId = strtoupper(Str::random(8));
+            while (User::query()->where('userid', $userId)->exists()) {
+                $userId = strtoupper(Str::random(8));
+            }
+
+            $customer = User::create([
+                'name' => $validated['name'],
+                'userid' => $userId,
+                'phone' => $validated['phone'] ?? null,
+                'email' => $validated['email'] ?? null,
+                'is_active' => (bool) ($validated['is_active'] ?? true),
+                'can_access_admin_panel' => false,
+                'password' => Hash::make(Str::password(12)),
+            ]);
+
+            $this->syncAddresses($customer, $validated['addresses'] ?? []);
+
+            return redirect()->route('admin.customers.index')
+                ->with('success', 'Customer created successfully.');
+        } catch (\Exception $e) {
+            return back()->withInput()->with('error', 'Failed to create customer: ' . $e->getMessage());
+        }
+    }
+
+    public function edit(User $customer)
+    {
+        if ($customer->can_access_admin_panel) {
+            abort(404);
+        }
+
+        $customer->load('addresses');
+
+        return view('admin.customers.edit', compact('customer'));
+    }
+
+    public function update(Request $request, User $customer)
+    {
+        if ($customer->can_access_admin_panel) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:60', 'unique:users,phone,' . $customer->id],
+            'email' => ['nullable', 'email', 'max:255', 'unique:users,email,' . $customer->id],
+            'is_active' => ['nullable', 'boolean'],
+            'addresses' => ['nullable', 'array'],
+            'addresses.*.type' => ['required_with:addresses', 'in:home,office'],
+            'addresses.*.address' => ['required_with:addresses', 'string'],
+            'addresses.*.area' => ['nullable', 'string', 'max:255'],
+            'addresses.*.post_code' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        try {
+            $customer->update([
+                'name' => $validated['name'],
+                'phone' => $validated['phone'] ?? null,
+                'email' => $validated['email'] ?? null,
+                'is_active' => (bool) ($validated['is_active'] ?? false),
+            ]);
+
+            $this->syncAddresses($customer, $validated['addresses'] ?? []);
+
+            return redirect()->route('admin.customers.index')
+                ->with('success', 'Customer updated successfully.');
+        } catch (\Exception $e) {
+            return back()->withInput()->with('error', 'Failed to update customer: ' . $e->getMessage());
+        }
+    }
+
+    private function syncAddresses(User $customer, array $addresses): void
+    {
+        $prepared = collect($addresses)
+            ->filter(fn ($row) => filled($row['address'] ?? null))
+            ->map(fn ($row) => [
+                'type' => $row['type'],
+                'address' => $row['address'],
+                'area' => $row['area'] ?? null,
+                'post_code' => $row['post_code'] ?? null,
+            ])
+            ->values();
+
+        $customer->addresses()->delete();
+
+        if ($prepared->isNotEmpty()) {
+            $customer->addresses()->createMany($prepared->all());
+        }
     }
 }

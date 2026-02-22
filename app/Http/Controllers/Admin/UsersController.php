@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Spatie\Permission\Models\Role;
 use Yajra\DataTables\Facades\DataTables;
@@ -52,7 +53,9 @@ class UsersController extends Controller
      */
     public function get_data(Request $request)
     {
-        $users = User::with('roles')->latest();
+        $users = User::with('roles')
+            ->where('can_access_admin_panel', true)
+            ->latest();
 
         return DataTables::of($users)
             ->addIndexColumn()
@@ -107,7 +110,10 @@ class UsersController extends Controller
      */
     public function create()
     {
-        $roles = Role::query()->orderBy('name')->pluck('name');
+        $roles = Role::query()
+            ->where('name', '!=', 'customer')
+            ->orderBy('name')
+            ->pluck('name');
 
         return view('admin.users.create', compact('roles'));
     }
@@ -129,7 +135,7 @@ class UsersController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
-            'role' => ['nullable', 'string', 'exists:roles,name'],
+            'role' => ['nullable', 'string', 'exists:roles,name', Rule::notIn(['customer'])],
         ]);
 
         try {
@@ -137,6 +143,7 @@ class UsersController extends Controller
             unset($validated['role']);
 
             $validated['password'] = bcrypt($validated['password']);
+            $validated['can_access_admin_panel'] = true;
             $user = User::create($validated);
 
             // Assign role if provided
@@ -158,7 +165,10 @@ class UsersController extends Controller
      */
     public function edit(User $user)
     {
-        $roles = Role::query()->orderBy('name')->pluck('name');
+        $roles = Role::query()
+            ->where('name', '!=', 'customer')
+            ->orderBy('name')
+            ->pluck('name');
         $current_role = $user->roles->pluck('name')->first();
 
         return view('admin.users.edit', compact('user', 'roles', 'current_role'));
@@ -173,7 +183,7 @@ class UsersController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email,' . $user->id],
             'password' => ['nullable', 'confirmed', Password::defaults()],
-            'role' => ['nullable', 'string', 'exists:roles,name'],
+            'role' => ['nullable', 'string', 'exists:roles,name', Rule::notIn(['customer'])],
         ]);
 
         try {
@@ -186,6 +196,7 @@ class UsersController extends Controller
                 unset($validated['password']);
             }
 
+            $validated['can_access_admin_panel'] = true;
             $user->update($validated);
 
             // Update role

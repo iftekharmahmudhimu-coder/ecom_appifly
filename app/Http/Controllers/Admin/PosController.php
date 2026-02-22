@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Order;
+use App\Models\OrderStatusHistory;
 use App\Models\PromoCode;
 use App\Models\Product;
 use App\Models\User;
@@ -95,6 +96,7 @@ class PosController extends Controller
         $term = trim((string) $request->string('search'));
 
         $customers = User::query()
+            ->with(['addresses:id,user_id,type,address,area,post_code'])
             ->where(function ($query) use ($term) {
                 if ($term !== '') {
                     $query->where('name', 'like', "%{$term}%")
@@ -107,7 +109,24 @@ class PosController extends Controller
             ->limit(15)
             ->get(['id', 'name', 'phone', 'userid', 'email']);
 
-        return response()->json($customers);
+        return response()->json(
+            $customers->map(function ($customer) {
+                return [
+                    'id' => $customer->id,
+                    'name' => $customer->name,
+                    'phone' => $customer->phone,
+                    'userid' => $customer->userid,
+                    'email' => $customer->email,
+                    'addresses' => $customer->addresses->map(fn ($address) => [
+                        'id' => $address->id,
+                        'type' => $address->type,
+                        'address' => $address->address,
+                        'area' => $address->area,
+                        'post_code' => $address->post_code,
+                    ])->values(),
+                ];
+            })->values()
+        );
     }
 
     public function storeCustomer(Request $request)
@@ -144,6 +163,7 @@ class PosController extends Controller
             'phone' => $user->phone,
             'userid' => $user->userid,
             'email' => $user->email,
+            'addresses' => [],
         ]);
     }
 
@@ -151,6 +171,7 @@ class PosController extends Controller
     {
         $validated = $request->validate([
             'customer_id' => ['required', 'exists:users,id'],
+            'customer_address_id' => ['nullable', 'exists:customer_addresses,id'],
             'payment_method' => ['required', 'string', 'max:100'],
             'currency' => ['required', 'string', 'size:3'],
             'discount_amount' => ['nullable', 'numeric', 'min:0'],
@@ -166,6 +187,19 @@ class PosController extends Controller
         ]);
 
         $order = DB::transaction(function () use ($validated) {
+            if (!empty($validated['customer_address_id'])) {
+                $addressBelongsToCustomer = DB::table('customer_addresses')
+                    ->where('id', (int) $validated['customer_address_id'])
+                    ->where('user_id', (int) $validated['customer_id'])
+                    ->exists();
+
+                if (!$addressBelongsToCustomer) {
+                    throw ValidationException::withMessages([
+                        'customer_address_id' => ['Selected address does not belong to this customer.'],
+                    ]);
+                }
+            }
+
             $products = Product::query()
                 ->with(['colors:id,name', 'sizes:id,name', 'color:id,name', 'size:id,name'])
                 ->whereIn('id', collect($validated['items'])->pluck('product_id')->all())
@@ -258,6 +292,7 @@ class PosController extends Controller
 
             $order = Order::create([
                 'user_id' => (int) $validated['customer_id'],
+                'customer_address_id' => !empty($validated['customer_address_id']) ? (int) $validated['customer_address_id'] : null,
                 'promo_code_id' => $promoResult['promo']?->id,
                 'order_number' => Order::generateOrderNumber(),
                 'status' => 'pending',
@@ -270,6 +305,14 @@ class PosController extends Controller
                 'promo_discount_amount' => round($promoDiscount, 2),
                 'tax_amount' => round($taxTotal, 2),
                 'notes' => $validated['notes'] ?? null,
+            ]);
+
+            OrderStatusHistory::create([
+                'order_id' => $order->id,
+                'previous_status' => null,
+                'new_status' => $order->status,
+                'changed_by' => auth()->id(),
+                'note' => 'Order created from POS by ' . (auth()->user()->name ?? 'System'),
             ]);
 
             foreach ($items as $item) {
@@ -327,20 +370,33 @@ class PosController extends Controller
             'seller_ids.*' => ['integer'],
         ]);
 
-        $result = $this->resolvePromoDiscount(
-            $validated['promo_code'],
-            (int) $validated['customer_id'],
-            (float) $validated['sub_total'],
-            $validated['seller_ids'] ?? []
-        );
+        try {
+            $result = $this->resolvePromoDiscount(
+                $validated['promo_code'],
+                (int) $validated['customer_id'],
+                (float) $validated['sub_total'],
+                $validated['seller_ids'] ?? []
+            );
 
-        return response()->json([
-            'success' => true,
-            'code' => $result['promo']?->code,
-            'discount' => round($result['discount'], 2),
-            'discount_type' => $result['promo']?->discount_type,
-            'message' => 'Promo code applied successfully.',
-        ]);
+            return response()->json([
+                'success' => true,
+                'code' => $result['promo']?->code,
+                'discount' => round($result['discount'], 2),
+                'discount_type' => $result['promo']?->discount_type,
+                'message' => 'Promo code applied successfully.',
+            ]);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->validator->errors()->first('promo_code') ?: 'Promo code is invalid.',
+                'errors' => $e->errors(),
+            ], 422);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to apply promo code. ' . $e->getMessage(),
+            ], 500);
+        }
     }
 
     private function resolvePromoDiscount(

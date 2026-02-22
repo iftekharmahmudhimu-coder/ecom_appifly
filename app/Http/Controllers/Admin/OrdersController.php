@@ -99,7 +99,11 @@ class OrdersController extends Controller
      */
     public function create()
     {
-        $users = User::all();
+        $users = User::query()
+            ->where('can_access_admin_panel', false)
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+
         return view('admin.orders.create', compact('users'));
     }
 
@@ -146,7 +150,11 @@ class OrdersController extends Controller
      */
     public function edit(Order $order)
     {
-        $users = User::all();
+        $users = User::query()
+            ->where('can_access_admin_panel', false)
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+
         return view('admin.orders.edit', compact('order', 'users'));
     }
 
@@ -268,10 +276,43 @@ class OrdersController extends Controller
         }
     }
 
+    /**
+     * Update order payment status and payment reference.
+     */
+    public function update_payment(Request $request, Order $order)
+    {
+        $validated = $request->validate([
+            'payment_status' => ['required', 'in:pending,paid,failed,refunded'],
+            'payment_reference' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $previousPaymentStatus = $order->payment_status;
+            $order->update([
+                'payment_status' => $validated['payment_status'],
+                'payment_reference' => $validated['payment_reference'] ?? null,
+            ]);
+
+            if ($previousPaymentStatus !== $order->payment_status) {
+                // $this->createStatusHistory(
+                //     $order,
+                //     $order->status,
+                //     $order->status,
+                //     'Payment status changed to ' . $order->payment_status . ($order->payment_reference ? ' (Ref: ' . $order->payment_reference . ')' : '')
+                // );
+            }
+
+            return back()->with('success', 'Payment status updated successfully');
+        } catch (Exception $e) {
+            return back()->with('error', 'Failed to update payment status: ' . $e->getMessage());
+        }
+    }
+
     private function loadOrderRelations(Order $order): Order
     {
         $order->load([
             'user',
+            'customerAddress',
             'items.product.seller',
             'statusHistories.changedByUser',
         ]);
@@ -299,7 +340,9 @@ class OrdersController extends Controller
         $shipping = 0.0;
         $grandTotal = (float) ($order->total_amount ?? 0);
 
-        $paidAmount = in_array($order->status, ['delivered'], true) ? $grandTotal : 0.0;
+        $paidAmount = (($order->payment_status ?? null) === 'paid' || in_array($order->status, ['delivered'], true))
+            ? $grandTotal
+            : 0.0;
         $dueAmount = max($grandTotal - $paidAmount, 0);
         $discountTotal = $manualDiscount + $promoDiscount;
 

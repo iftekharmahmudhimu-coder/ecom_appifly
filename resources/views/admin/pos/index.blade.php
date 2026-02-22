@@ -52,6 +52,12 @@
                 </div>
 
                 <div id="selectedCustomer" class="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">No customer selected</div>
+                <div class="mt-2">
+                    <label for="customerAddressSelect" class="mb-1 block text-xs font-semibold text-slate-600">Delivery Address (Optional)</label>
+                    <select id="customerAddressSelect" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="">No address selected</option>
+                    </select>
+                </div>
 
                 <div id="cartItems" class="mt-4 min-h-[300px] space-y-3 rounded-lg bg-slate-50 p-3"></div>
 
@@ -448,6 +454,27 @@
                 document.getElementById('grandTotal').textContent = fmt(grandTotal);
             }
 
+            function renderCustomerAddresses(customer) {
+                const select = document.getElementById('customerAddressSelect');
+                if (!select) return;
+
+                const addresses = Array.isArray(customer?.addresses) ? customer.addresses : [];
+                select.innerHTML = '<option value=\"\">No address selected</option>';
+
+                addresses.forEach((address) => {
+                    const option = document.createElement('option');
+                    option.value = String(address.id);
+                    const parts = [
+                        address.type ? address.type.toUpperCase() : null,
+                        address.address || null,
+                        address.area || null,
+                        address.post_code || null,
+                    ].filter(Boolean);
+                    option.textContent = parts.join(' | ');
+                    select.appendChild(option);
+                });
+            }
+
             async function fetchCustomers() {
                 const term = document.getElementById('customerSearch').value.trim();
                 const res = await fetch(`{{ route('admin.pos.customers') }}?search=${encodeURIComponent(term)}`);
@@ -474,6 +501,7 @@
                         state.customer = state.customersMap[btn.dataset.customerId];
                         document.getElementById('customerSearch').value = state.customer.name;
                         document.getElementById('selectedCustomer').textContent = `Selected: ${state.customer.name} (${state.customer.phone || state.customer.userid || 'N/A'})`;
+                        renderCustomerAddresses(state.customer);
                         clearAppliedPromo();
                         dropdown.classList.add('hidden');
                     });
@@ -517,13 +545,17 @@
                 state.customer = customer;
                 document.getElementById('customerSearch').value = customer.name;
                 document.getElementById('selectedCustomer').textContent = `Selected: ${customer.name} (${customer.phone || customer.userid || 'N/A'})`;
+                renderCustomerAddresses(state.customer);
                 clearAppliedPromo();
                 toggleCustomerModal(false);
             }
 
             function clearAppliedPromo() {
                 state.appliedPromo = null;
-                document.getElementById('promoStatus').textContent = 'No promo code applied';
+                const promoStatusEl = document.getElementById('promoStatus');
+                promoStatusEl.textContent = 'No promo code applied';
+                promoStatusEl.classList.remove('text-red-600');
+                promoStatusEl.classList.add('text-slate-500');
             }
 
             async function applyPromo() {
@@ -560,6 +592,10 @@
                 if (!res.ok || !data.success) {
                     const message = data?.errors?.promo_code?.[0] || data?.message || 'Failed to apply promo code.';
                     clearAppliedPromo();
+                    const promoStatusEl = document.getElementById('promoStatus');
+                    promoStatusEl.textContent = message;
+                    promoStatusEl.classList.remove('text-slate-500');
+                    promoStatusEl.classList.add('text-red-600');
                     notify(message);
                     return;
                 }
@@ -569,7 +605,10 @@
                     discount: Number(data.discount || 0),
                 };
                 document.getElementById('promoCodeInput').value = data.code || code.toUpperCase();
-                document.getElementById('promoStatus').textContent = `Applied: ${state.appliedPromo.code} (-${fmt(state.appliedPromo.discount)})`;
+                const promoStatusEl = document.getElementById('promoStatus');
+                promoStatusEl.textContent = `Applied: ${state.appliedPromo.code} (-${fmt(state.appliedPromo.discount)})`;
+                promoStatusEl.classList.remove('text-red-600');
+                promoStatusEl.classList.add('text-slate-500');
                 renderSummary();
             }
 
@@ -586,6 +625,7 @@
 
                 const payload = {
                     customer_id: state.customer.id,
+                    customer_address_id: document.getElementById('customerAddressSelect').value || null,
                     payment_method: document.getElementById('paymentMethod').value,
                     currency: state.currency,
                     discount_amount: Number(document.getElementById('discountInput').value || 0),
