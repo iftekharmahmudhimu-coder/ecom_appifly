@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\OrderStatusHistory;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Exception;
 use Illuminate\Http\Request;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -117,7 +119,8 @@ class OrdersController extends Controller
         ]);
 
         try {
-            Order::create($validated);
+            $order = Order::create($validated);
+            $this->createStatusHistory($order, null, $order->status, 'Order created');
             return redirect()->route('admin.orders.index')
                 ->with('success', 'Order created successfully');
         } catch (\Exception $e) {
@@ -163,7 +166,11 @@ class OrdersController extends Controller
         ]);
 
         try {
+            $previousStatus = $order->status;
             $order->update($validated);
+            if ($previousStatus !== $order->status) {
+                $this->createStatusHistory($order, $previousStatus, $order->status, 'Status updated from order edit');
+            }
             return redirect()->route('admin.orders.index')
                 ->with('success', 'Order updated successfully');
         } catch (\Exception $e) {
@@ -238,20 +245,26 @@ class OrdersController extends Controller
     {
         $validated = $request->validate([
             'status' => ['required', 'in:pending,processing,shipped,delivered,cancelled'],
+            'status_note' => ['nullable', 'string', 'max:255'],
         ]);
 
         try {
-            $order->update($validated);
-            return response()->json([
-                'success' => true,
-                'message' => 'Order status updated successfully',
-                'status' => $order->status,
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to update order status: ' . $e->getMessage(),
-            ], 500);
+            $previousStatus = $order->status;
+            $order->update(['status' => $validated['status']]);
+            if ($previousStatus !== $order->status) {
+                $this->createStatusHistory(
+                    $order,
+                    $previousStatus,
+                    $order->status,
+                    $validated['status_note'] ?? null
+                );
+            }
+
+            return back()
+                ->with('success', 'Order status updated successfully');
+        } catch (Exception $e) {
+            return back()
+                ->with('error', 'Failed to update order status: ' . $e->getMessage());
         }
     }
 
@@ -260,9 +273,21 @@ class OrdersController extends Controller
         $order->load([
             'user',
             'items.product.seller',
+            'statusHistories.changedByUser',
         ]);
 
         return $order;
+    }
+
+    private function createStatusHistory(Order $order, ?string $previousStatus, string $newStatus, ?string $note = null): void
+    {
+        OrderStatusHistory::create([
+            'order_id' => $order->id,
+            'previous_status' => $previousStatus,
+            'new_status' => $newStatus,
+            'changed_by' => auth()->id(),
+            'note' => $note,
+        ]);
     }
 
     private function buildSummary(Order $order): array

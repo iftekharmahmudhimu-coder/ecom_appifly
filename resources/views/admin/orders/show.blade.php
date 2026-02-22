@@ -105,6 +105,10 @@
                             @endforeach
                         </select>
                     </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-slate-600">Status Note (Optional)</label>
+                        <textarea name="status_note" rows="2" placeholder="Reason for status change" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                    </div>
                     <button type="submit" class="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Update Status</button>
                 </form>
                 <div class="border-t border-slate-200 px-6 py-4 text-sm">
@@ -112,6 +116,34 @@
                         <span class="text-slate-600">Payment Status</span>
                         <span class="font-semibold text-slate-900">{{ $summary['due_amount'] > 0 ? 'Pending' : 'Paid' }}</span>
                     </div>
+                </div>
+                <div class="border-t border-slate-200 px-6 py-4 text-sm">
+                    <details open>
+                        <summary class="cursor-pointer text-sm font-semibold text-slate-900">Status History</summary>
+                        <div class="mt-3 space-y-3">
+                            @forelse($order->statusHistories as $history)
+                                <div class="rounded-lg border border-slate-200 p-3">
+                                    <div class="flex items-center justify-between gap-3">
+                                        <div class="text-slate-800">
+                                            <span class="font-medium">{{ ucfirst($history->previous_status ?? 'new') }}</span>
+                                            <span class="mx-1 text-slate-400">-></span>
+                                            <span class="font-semibold">{{ ucfirst($history->new_status) }}</span>
+                                        </div>
+                                        <span class="text-xs text-slate-500">{{ $history->created_at->format('M d, Y h:i A') }}</span>
+                                    </div>
+                                    <div class="mt-1 text-xs text-slate-500">
+                                        By: {{ $history->changedByUser?->name ?? 'System' }}
+                                        @if($history->note)
+                                            <span class="mx-1">|</span>
+                                            Note: {{ $history->note }}
+                                        @endif
+                                    </div>
+                                </div>
+                            @empty
+                                <p class="text-slate-500">No status history yet.</p>
+                            @endforelse
+                        </div>
+                    </details>
                 </div>
             </section>
 
