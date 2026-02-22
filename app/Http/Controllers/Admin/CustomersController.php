@@ -116,7 +116,7 @@ class CustomersController extends Controller
                 'email' => $validated['email'] ?? null,
                 'is_active' => (bool) ($validated['is_active'] ?? true),
                 'can_access_admin_panel' => false,
-                'password' => Hash::make(Str::password(12)),
+                'password' => bcrypt(env('DEFAULT_PASSWORD', 'welcome@123')),
             ]);
 
             $this->syncAddresses($customer, $validated['addresses'] ?? []);
@@ -177,8 +177,8 @@ class CustomersController extends Controller
     private function syncAddresses(User $customer, array $addresses): void
     {
         $prepared = collect($addresses)
-            ->filter(fn ($row) => filled($row['address'] ?? null))
-            ->map(fn ($row) => [
+            ->filter(fn($row) => filled($row['address'] ?? null))
+            ->map(fn($row) => [
                 'type' => $row['type'],
                 'address' => $row['address'],
                 'area' => $row['area'] ?? null,

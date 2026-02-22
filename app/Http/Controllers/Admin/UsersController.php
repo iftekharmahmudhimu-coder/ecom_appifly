@@ -111,7 +111,7 @@ class UsersController extends Controller
     public function create()
     {
         $roles = Role::query()
-            ->where('name', '!=', 'customer')
+            ->whereNotIn('name', ['user'])
             ->orderBy('name')
             ->pluck('name');
 
@@ -142,7 +142,7 @@ class UsersController extends Controller
             $selected_role = $validated['role'] ?? null;
             unset($validated['role']);
 
-            $validated['password'] = bcrypt($validated['password']);
+            $validated['password'] = $validated['password'] ? bcrypt($validated['password']) : bcrypt(env('DEFAULT_PASSWORD', 'welcome@123'));
             $validated['can_access_admin_panel'] = true;
             $user = User::create($validated);
 
@@ -166,7 +166,7 @@ class UsersController extends Controller
     public function edit(User $user)
     {
         $roles = Role::query()
-            ->where('name', '!=', 'customer')
+            ->whereNotIn('name', ['user'])
             ->orderBy('name')
             ->pluck('name');
         $current_role = $user->roles->pluck('name')->first();
