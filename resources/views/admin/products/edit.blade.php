@@ -72,8 +72,13 @@
                     </div>
 
                     <div class="md:col-span-3 rounded-xl border border-slate-200 p-4">
-                        <h3 class="text-lg font-semibold text-slate-900">Color wise extra price</h3>
-                        <div class="mt-3 overflow-x-auto">
+                        <details open class="group">
+                            <summary class="flex cursor-pointer list-none items-center justify-between">
+                                <h3 class="text-lg font-semibold text-slate-900">Color wise extra price</h3>
+                                <span class="text-xl font-semibold text-slate-500 group-open:hidden">+</span>
+                                <span class="text-xl font-semibold text-slate-500 hidden group-open:inline">-</span>
+                            </summary>
+                            <div class="mt-3 overflow-x-auto">
                             <table class="min-w-full text-sm">
                                 <thead>
                                     <tr class="text-left text-slate-600">
@@ -109,7 +114,8 @@
                                     @endforeach
                                 </tbody>
                             </table>
-                        </div>
+                            </div>
+                        </details>
                     </div>
 
                     <div>
@@ -123,8 +129,13 @@
                     </div>
 
                     <div class="md:col-span-3 rounded-xl border border-slate-200 p-4">
-                        <h3 class="text-lg font-semibold text-slate-900">Size wise extra price</h3>
-                        <div class="mt-3 overflow-x-auto">
+                        <details open class="group">
+                            <summary class="flex cursor-pointer list-none items-center justify-between">
+                                <h3 class="text-lg font-semibold text-slate-900">Size wise extra price</h3>
+                                <span class="text-xl font-semibold text-slate-500 group-open:hidden">+</span>
+                                <span class="text-xl font-semibold text-slate-500 hidden group-open:inline">-</span>
+                            </summary>
+                            <div class="mt-3 overflow-x-auto">
                             <table class="min-w-full text-sm">
                                 <thead>
                                     <tr class="text-left text-slate-600">
@@ -160,7 +171,8 @@
                                     @endforeach
                                 </tbody>
                             </table>
-                        </div>
+                            </div>
+                        </details>
                     </div>
 
                     <div>

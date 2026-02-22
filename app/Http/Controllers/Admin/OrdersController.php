@@ -42,7 +42,7 @@ class OrdersController extends Controller
             ],
             'columns' => $columns,
             'server_side' => true,
-            'action_button' => '<a href="' . route('admin.orders.create') . '" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium"><i class="fas fa-plus"></i><span>New Order</span></a>',
+            'action_button' => '',
         ]);
     }
 
