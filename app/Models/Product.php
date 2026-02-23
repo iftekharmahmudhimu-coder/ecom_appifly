@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\OrderItem;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -29,6 +30,11 @@ class Product extends Model
         'size_id',
         'unit_id',
         'seller_id',
+        'approval_status',
+        'submitted_by',
+        'reviewed_by',
+        'reviewed_at',
+        'review_note',
         'is_active',
         'image_url',
         'thumbnail',
@@ -45,6 +51,7 @@ class Product extends Model
         'cost_price' => 'decimal:2',
         'discount_price' => 'decimal:2',
         'is_active' => 'boolean',
+        'reviewed_at' => 'datetime',
     ];
 
     /**
@@ -78,6 +85,14 @@ class Product extends Model
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * Scope to filter approved products.
+     */
+    public function scopeApproved($query)
+    {
+        return $query->where('approval_status', 'approved');
     }
 
     /**
@@ -154,6 +169,22 @@ class Product extends Model
     public function seller()
     {
         return $this->belongsTo(Seller::class);
+    }
+
+    /**
+     * User who submitted the product.
+     */
+    public function submitter()
+    {
+        return $this->belongsTo(User::class, 'submitted_by');
+    }
+
+    /**
+     * User who reviewed the product request.
+     */
+    public function reviewer()
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 
     /**

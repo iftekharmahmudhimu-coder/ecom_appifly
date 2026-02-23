@@ -93,7 +93,7 @@ class Menu extends Model
             return true; // No permission required
         }
 
-        return $user->hasAnyPermission($this->permissions);
+        return $user->hasAnyPermissionSafe($this->permissions->pluck('name')->all());
     }
 
     /**

@@ -13,6 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'password_change_verify' => \App\Http\Middleware\PasswordChangeVerify::class,
+            'check_permission' => \App\Http\Middleware\CheckPermission::class,
+            'check_menu_permission' => \App\Http\Middleware\CheckMenuPermission::class,
+            'check_controller_permission' => \App\Http\Middleware\CheckControllerPermission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

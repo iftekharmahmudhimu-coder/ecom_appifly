@@ -13,8 +13,10 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Models\Role;
 
 class PosController extends Controller
 {
@@ -30,9 +32,12 @@ class PosController extends Controller
     {
         $products = Product::query()
             ->active()
+            ->when(Schema::hasColumn('products', 'approval_status'), function ($q) {
+                $q->where('approval_status', 'approved');
+            })
             ->with(['brand:id,name', 'category:id,name', 'colors:id,name', 'sizes:id,name', 'color:id,name', 'size:id,name'])
-            ->when($request->filled('brand_id'), fn ($q) => $q->where('brand_id', $request->integer('brand_id')))
-            ->when($request->filled('category_id'), fn ($q) => $q->where('category_id', $request->integer('category_id')))
+            ->when($request->filled('brand_id'), fn($q) => $q->where('brand_id', $request->integer('brand_id')))
+            ->when($request->filled('category_id'), fn($q) => $q->where('category_id', $request->integer('category_id')))
             ->when($request->filled('search'), function ($q) use ($request) {
                 $search = trim((string) $request->string('search'));
                 $q->where(function ($inner) use ($search) {
@@ -64,7 +69,7 @@ class PosController extends Controller
                 'brand' => $product->brand?->name,
                 'category' => $product->category?->name,
                 'colors' => $product->colors->count()
-                    ? $product->colors->map(fn ($c) => [
+                    ? $product->colors->map(fn($c) => [
                         'id' => $c->id,
                         'name' => $c->name,
                         'extra_price' => (float) ($c->pivot->extra_price ?? 0),
@@ -75,7 +80,7 @@ class PosController extends Controller
                         'extra_price' => 0,
                     ]] : []),
                 'sizes' => $product->sizes->count()
-                    ? $product->sizes->map(fn ($s) => [
+                    ? $product->sizes->map(fn($s) => [
                         'id' => $s->id,
                         'name' => $s->name,
                         'extra_price' => (float) ($s->pivot->extra_price ?? 0),
@@ -104,6 +109,9 @@ class PosController extends Controller
                         ->orWhere('userid', 'like', "%{$term}%");
                 }
             })
+            ->whereHas('roles', function ($q) {
+                $q->where('name', 'customer');
+            })
             ->where('can_access_admin_panel', false)
             ->orderBy('name')
             ->limit(15)
@@ -117,7 +125,7 @@ class PosController extends Controller
                     'phone' => $customer->phone,
                     'userid' => $customer->userid,
                     'email' => $customer->email,
-                    'addresses' => $customer->addresses->map(fn ($address) => [
+                    'addresses' => $customer->addresses->map(fn($address) => [
                         'id' => $address->id,
                         'type' => $address->type,
                         'address' => $address->address,
@@ -156,6 +164,8 @@ class PosController extends Controller
         $user->can_access_admin_panel = false;
         $user->password = Hash::make(Str::password(12));
         $user->save();
+        Role::findOrCreate('customer', 'web');
+        $user->syncRoles(['customer']);
 
         return response()->json([
             'id' => $user->id,
@@ -450,7 +460,7 @@ class PosController extends Controller
             }
         }
 
-        $applicableSellerIds = $promo->sellers->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $applicableSellerIds = $promo->sellers->pluck('id')->map(fn($id) => (int) $id)->all();
         if (! empty($applicableSellerIds) && ! array_intersect($applicableSellerIds, array_map('intval', $sellerIds))) {
             throw ValidationException::withMessages([
                 'promo_code' => ['Promo code is not applicable to selected shop products.'],

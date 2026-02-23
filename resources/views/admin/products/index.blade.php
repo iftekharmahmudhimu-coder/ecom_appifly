@@ -31,6 +31,7 @@
 
 <script>
 window.deleteProduct = function(id) {
+    const tableId = @json('#' . ($table_id ?? 'products_table'));
     if (!confirm('Are you sure you want to delete this product?')) {
         return;
     }
@@ -53,8 +54,8 @@ window.deleteProduct = function(id) {
             throw new Error((data && data.message) ? data.message : 'Failed to delete product');
         }
 
-        if (window.jQuery && window.jQuery.fn.DataTable.isDataTable('#products_table')) {
-            window.jQuery('#products_table').DataTable().ajax.reload(null, false);
+        if (window.jQuery && window.jQuery.fn.DataTable.isDataTable(tableId)) {
+            window.jQuery(tableId).DataTable().ajax.reload(null, false);
         } else {
             window.location.reload();
         }
@@ -71,4 +72,3 @@ window.deleteProduct = function(id) {
     });
 };
 </script>
-

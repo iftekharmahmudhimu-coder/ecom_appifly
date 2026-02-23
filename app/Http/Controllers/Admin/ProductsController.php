@@ -29,6 +29,11 @@ class ProductsController extends Controller
             return $this->get_data($request);
         }
 
+        $authUser = auth()->user();
+        $isRegularUser = $authUser && $authUser->hasRole('user');
+        $actionLabel = $isRegularUser ? 'Add Request' : 'Add Product';
+        $actionIcon = $isRegularUser ? 'fas fa-paper-plane' : 'fas fa-plus';
+
         $columns = [
             ['data' => 'DT_RowIndex', 'name' => 'DT_RowIndex', 'th' => '#', 'orderable' => false, 'searchable' => false],
             ['data' => 'thumbnail', 'name' => 'thumbnail', 'th' => 'Image', 'orderable' => false, 'searchable' => false],
@@ -56,7 +61,7 @@ class ProductsController extends Controller
             'table_id' => 'products_table',
             'server_side' => true,
             'order' => [[10, 'desc']],
-            'action_button' => '<a href="' . route('admin.products.create') . '" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium"><i class="fas fa-plus"></i><span>Add Product</span></a>',
+            'action_button' => '<a href="' . route('admin.products.create') . '" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium"><i class="' . $actionIcon . '"></i><span>' . $actionLabel . '</span></a>',
         ]);
     }
 
@@ -65,7 +70,28 @@ class ProductsController extends Controller
      */
     public function get_data(Request $request)
     {
+        $authUser = auth()->user();
+        $isAdminOrManager = $this->isAdminOrManager($authUser);
+        $sellerId = $authUser?->seller?->id;
+        $userId = $authUser?->id;
+
         $products = Product::with(['category', 'sub_category', 'brand', 'color', 'size', 'colors', 'sizes', 'unit', 'seller'])
+            ->when(Schema::hasColumn('products', 'approval_status'), function ($query) {
+                $query->where('approval_status', 'approved');
+            })
+            ->when(!$isAdminOrManager, function ($query) use ($sellerId, $userId) {
+                $query->where(function ($inner) use ($sellerId, $userId) {
+                    if ($sellerId) {
+                        $inner->where('seller_id', $sellerId);
+                    } else {
+                        $inner->whereRaw('1 = 0');
+                    }
+
+                    if (Schema::hasColumn('products', 'submitted_by')) {
+                        $inner->orWhere('submitted_by', $userId ?? 0);
+                    }
+                });
+            })
             ->latest();
 
         return DataTables::of($products)
@@ -115,9 +141,13 @@ class ProductsController extends Controller
             ->addColumn('created_at', function (Product $product) {
                 return $product->created_at->format('M d, Y');
             })
-            ->addColumn('action', function (Product $product) {
+            ->addColumn('action', function (Product $product) use ($authUser) {
+                if (!$this->canAccessProduct($authUser, $product)) {
+                    return '<span class="text-xs text-slate-400">No Action</span>';
+                }
+
                 $show = route('admin.products.show', $product);
-                $edit = route('admin.products.edit', $product);
+                $edit = route('admin.products.edit', ['product' => $product, 'from' => 'products']);
 
                 return '
                 <div class="flex items-center gap-2">
@@ -147,7 +177,11 @@ class ProductsController extends Controller
         $colors = Color::active()->get();
         $sizes = Size::active()->get();
         $units = Unit::active()->get();
-        $sellers = Seller::active()->get();
+        $authUser = auth()->user();
+        $isAdminOrManager = $authUser && ($authUser->hasRole('admin') || $authUser->hasRole('manager'));
+        $sellers = $isAdminOrManager
+            ? Seller::active()->get()
+            : Seller::active()->where('user_id', $authUser?->id ?? 0)->get();
 
         return view('admin.products.create', compact('categories', 'brands', 'colors', 'sizes', 'units', 'sellers'));
     }
@@ -193,12 +227,39 @@ class ProductsController extends Controller
         ]);
 
         try {
+            $user = auth()->user();
+            $isRegularUser = $user && $user->hasRole('user');
+            $sellerId = $user?->seller?->id;
+
+            if ($isRegularUser) {
+                // If user has a linked seller profile, force ownership to that seller.
+                // Otherwise allow request submission without seller assignment.
+                if ($sellerId) {
+                    $validated['seller_id'] = $sellerId;
+                }
+            }
+
             $validated['is_active'] = $request->boolean('is_active');
             $validated['min_order_qty'] = $validated['min_order_qty'] ?? 1;
             $validated['color_ids'] = array_values(array_unique(array_filter($validated['color_ids'] ?? [])));
             $validated['size_ids'] = array_values(array_unique(array_filter($validated['size_ids'] ?? [])));
             $validated['color_id'] = $validated['color_ids'][0] ?? ($validated['color_id'] ?? null);
             $validated['size_id'] = $validated['size_ids'][0] ?? ($validated['size_id'] ?? null);
+
+            if (Schema::hasColumn('products', 'submitted_by')) {
+                $validated['submitted_by'] = $user?->id;
+            }
+            if (Schema::hasColumn('products', 'approval_status')) {
+                if ($isRegularUser) {
+                    $validated['approval_status'] = 'pending';
+                    $validated['is_active'] = false;
+                } else {
+                    $validated['approval_status'] = 'approved';
+                    $validated['reviewed_by'] = $user?->id;
+                    $validated['reviewed_at'] = now();
+                    $validated['review_note'] = null;
+                }
+            }
 
             $thumbnail = $this->fileUploadService->uploadImage($request->file('thumbnail_file'), 'products/thumbnails');
             if ($thumbnail) {
@@ -236,6 +297,11 @@ class ProductsController extends Controller
 
             $product->colors()->sync($colorSync);
             $product->sizes()->sync($sizeSync);
+            if ($isRegularUser && Schema::hasColumn('products', 'approval_status')) {
+                return redirect()->route('admin.products.requests')
+                    ->with('success', 'Product submitted for approval.');
+            }
+
             return redirect()->route('admin.products.index')
                 ->with('success', 'Product created successfully');
         } catch (\Exception $e) {
@@ -250,6 +316,11 @@ class ProductsController extends Controller
      */
     public function show(Product $product)
     {
+        $authUser = auth()->user();
+        if (!$this->canAccessProduct($authUser, $product)) {
+            abort(403);
+        }
+
         $product->load(['category', 'sub_category', 'brand', 'color', 'size', 'colors', 'sizes', 'unit']);
         return view('admin.products.show', compact('product'));
     }
@@ -260,6 +331,12 @@ class ProductsController extends Controller
     public function edit(Product $product)
     {
         $product->load(['category', 'sub_category', 'brand', 'color', 'size', 'colors', 'sizes', 'unit', 'seller']);
+        $authUser = auth()->user();
+        $isAdminOrManager = $this->isAdminOrManager($authUser);
+        if (!$this->canAccessProduct($authUser, $product)) {
+            abort(403);
+        }
+
         $categories = Category::active()->get();
         $sub_categories = $product->category_id
             ? SubCategory::where('category_id', $product->category_id)->active()->get()
@@ -268,7 +345,9 @@ class ProductsController extends Controller
         $colors = Color::active()->get();
         $sizes = Size::active()->get();
         $units = Unit::active()->get();
-        $sellers = Seller::active()->get();
+        $sellers = $isAdminOrManager
+            ? Seller::active()->get()
+            : Seller::active()->where('user_id', $authUser?->id ?? 0)->get();
 
         return view('admin.products.edit', compact(
             'product',
@@ -287,6 +366,12 @@ class ProductsController extends Controller
      */
     public function update(Request $request, Product $product)
     {
+        $authUser = auth()->user();
+        $isAdminOrManager = $this->isAdminOrManager($authUser);
+        if (!$this->canAccessProduct($authUser, $product)) {
+            abort(403);
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'short_description' => ['required', 'string', 'max:1000'],
@@ -323,6 +408,14 @@ class ProductsController extends Controller
         ]);
 
         try {
+            if (!$isAdminOrManager) {
+                if ($authUser?->seller?->id) {
+                    $validated['seller_id'] = $authUser->seller->id;
+                } else {
+                    unset($validated['seller_id']);
+                }
+            }
+
             $validated['is_active'] = $request->boolean('is_active');
             $validated['min_order_qty'] = $validated['min_order_qty'] ?? 1;
             $validated['color_ids'] = array_values(array_unique(array_filter($validated['color_ids'] ?? [])));
@@ -383,6 +476,11 @@ class ProductsController extends Controller
      */
     public function destroy(Product $product)
     {
+        $authUser = auth()->user();
+        if (!$this->canAccessProduct($authUser, $product)) {
+            abort(403);
+        }
+
         try {
             $this->fileUploadService->delete($product->thumbnail);
             $this->fileUploadService->delete($product->additional_thumbnail);
@@ -420,6 +518,11 @@ class ProductsController extends Controller
      */
     public function toggle_active(Request $request, Product $product)
     {
+        $authUser = auth()->user();
+        if (!$this->canAccessProduct($authUser, $product)) {
+            abort(403);
+        }
+
         try {
             $product->update(['is_active' => !$product->is_active]);
             return response()->json([
@@ -454,6 +557,162 @@ class ProductsController extends Controller
     }
 
     /**
+     * Display a listing of product requests.
+     */
+    public function requests(Request $request)
+    {
+        if (!Schema::hasColumn('products', 'approval_status')) {
+            return redirect()->route('admin.products.index')
+                ->with('error', 'Approval workflow is not available yet. Please run migrations.');
+        }
+
+        if ($request->ajax()) {
+            return $this->requests_data($request);
+        }
+
+        $authUser = auth()->user();
+        $isRegularUser = $authUser && $authUser->hasRole('user');
+        $actionLabel = $isRegularUser ? 'Add Request' : 'Add Product';
+        $actionIcon = $isRegularUser ? 'fas fa-paper-plane' : 'fas fa-plus';
+        $actionButton = $isRegularUser
+            ? '<a href="' . route('admin.products.create') . '" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium"><i class="' . $actionIcon . '"></i><span>' . $actionLabel . '</span></a>'
+            : '';
+
+        $columns = [
+            ['data' => 'DT_RowIndex', 'name' => 'DT_RowIndex', 'th' => '#', 'orderable' => false, 'searchable' => false],
+            ['data' => 'name', 'name' => 'name', 'th' => 'Product Name'],
+            ['data' => 'sku', 'name' => 'sku', 'th' => 'SKU'],
+            ['data' => 'submitted_by', 'name' => 'submitter.name', 'th' => 'Submitted By', 'orderable' => false, 'searchable' => false],
+            ['data' => 'price', 'name' => 'price', 'th' => 'Price'],
+            ['data' => 'status', 'name' => 'approval_status', 'th' => 'Request Status', 'orderable' => false, 'searchable' => false],
+            ['data' => 'created_at', 'name' => 'created_at', 'th' => 'Submitted'],
+        ];
+
+        return view('admin.products.requests', [
+            'title' => 'Product Requests',
+            'page_title' => 'Product Requests',
+            'breadcrumb' => [
+                ['title' => 'Products Management'],
+                ['title' => 'Product Requests'],
+            ],
+            'columns' => $columns,
+            'url' => route('admin.products.requests_data', ['status' => 'all']),
+            'table_id' => 'product_requests_table',
+            'server_side' => true,
+            'order' => [[6, 'desc']],
+            'action_button' => $actionButton,
+        ]);
+    }
+
+    /**
+     * Get product requests data for DataTable.
+     */
+    public function requests_data(Request $request)
+    {
+        if (!Schema::hasColumn('products', 'approval_status')) {
+            return DataTables::of(collect())->make(true);
+        }
+
+        $authUser = auth()->user();
+        $canReview = $authUser && ($authUser->hasRole('admin') || $authUser->hasRole('manager'));
+        $requestedStatus = strtolower((string) $request->get('status', ''));
+        $validStatuses = ['all', 'pending', 'rejected', 'approved'];
+        if (!in_array($requestedStatus, $validStatuses, true)) {
+            $requestedStatus = '';
+        }
+        $defaultStatuses = $canReview ? ['pending', 'rejected'] : ['pending', 'rejected', 'approved'];
+        $statusFilter = $defaultStatuses;
+        if ($requestedStatus === 'all') {
+            $statusFilter = ['pending', 'rejected', 'approved'];
+        } elseif (in_array($requestedStatus, ['pending', 'rejected', 'approved'], true)) {
+            $statusFilter = [$requestedStatus];
+        }
+
+        $query = Product::query()
+            ->with(['submitter', 'reviewer'])
+            ->whereIn('approval_status', $statusFilter)
+            ->when($canReview, function ($q) {
+                // Admin/manager sees all requests that match selected status filter.
+            })
+            ->when(!$canReview, function ($q) use ($authUser) {
+                $q->where('submitted_by', $authUser?->id ?? 0);
+            })
+            ->latest();
+
+        return DataTables::of($query)
+            ->addIndexColumn()
+            ->addColumn('name', fn(Product $product) => '<strong>' . e($product->name) . '</strong>')
+            ->addColumn('sku', fn(Product $product) => '<code>' . e($product->sku) . '</code>')
+            ->addColumn('submitted_by', function (Product $product) {
+                return e($product->submitter?->name ?? 'System');
+            })
+            ->addColumn('price', fn(Product $product) => '$' . number_format((float) $product->price, 2))
+            ->addColumn('status', function (Product $product) {
+                $status = (string) ($product->approval_status ?? 'pending');
+                $map = [
+                    'pending' => 'bg-yellow-100 text-yellow-800',
+                    'approved' => 'bg-green-100 text-green-800',
+                    'rejected' => 'bg-red-100 text-red-800',
+                ];
+                $color = $map[$status] ?? 'bg-gray-100 text-gray-800';
+                return '<span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ' . $color . '">' . ucfirst($status) . '</span>';
+            })
+            ->addColumn('created_at', fn(Product $product) => $product->created_at?->format('M d, Y') ?? '-')
+            ->rawColumns(['name', 'sku', 'status', 'action'])
+            ->make(true);
+    }
+
+    /**
+     * Approve a pending/rejected product request.
+     */
+    public function approve_request(Product $product)
+    {
+        if (!Schema::hasColumn('products', 'approval_status')) {
+            return back()->with('error', 'Approval workflow is not available yet. Please run migrations.');
+        }
+        if (!(auth()->user()?->hasRole('admin') || auth()->user()?->hasRole('manager'))) {
+            abort(403);
+        }
+
+        $product->update([
+            'approval_status' => 'approved',
+            'reviewed_by' => auth()->id(),
+            'reviewed_at' => now(),
+            'review_note' => null,
+            'is_active' => true,
+        ]);
+
+        return back()->with('success', 'Product request approved successfully.');
+    }
+
+    /**
+     * Reject a product request.
+     */
+    public function reject_request(Request $request, Product $product)
+    {
+        if (!Schema::hasColumn('products', 'approval_status')) {
+            return back()->with('error', 'Approval workflow is not available yet. Please run migrations.');
+        }
+        if (!(auth()->user()?->hasRole('admin') || auth()->user()?->hasRole('manager'))) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'review_note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $product->update([
+            'approval_status' => 'rejected',
+            'reviewed_by' => auth()->id(),
+            'reviewed_at' => now(),
+            'review_note' => $validated['review_note'] ?? null,
+            'is_active' => false,
+        ]);
+
+        return back()->with('success', 'Product request rejected.');
+    }
+
+    /**
      * Keep writes compatible with schemas that haven't been migrated yet.
      */
     private function filterByExistingProductColumns(array $payload): array
@@ -465,5 +724,22 @@ class ProductsController extends Controller
             fn($key) => isset($existingColumns[$key]),
             ARRAY_FILTER_USE_KEY
         );
+    }
+
+    private function isAdminOrManager($user): bool
+    {
+        return (bool) ($user && ($user->hasRole('admin') || $user->hasRole('manager')));
+    }
+
+    private function canAccessProduct($user, Product $product): bool
+    {
+        if ($this->isAdminOrManager($user)) {
+            return true;
+        }
+
+        $sellerOwner = (int) $product->seller_id !== 0 && (int) $product->seller_id === (int) ($user?->seller?->id ?? 0);
+        $submitterOwner = Schema::hasColumn('products', 'submitted_by') && (int) ($product->submitted_by ?? 0) === (int) ($user?->id ?? 0);
+
+        return $sellerOwner || $submitterOwner;
     }
 }

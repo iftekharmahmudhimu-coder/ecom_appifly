@@ -58,8 +58,15 @@ class PermissionsController extends Controller
                 return htmlspecialchars($permission->description ?? 'No description');
             })
             ->addColumn('resource', function (Permission $permission) {
-                $parts = explode('_', $permission->name);
-                $resource = implode(' ', array_slice($parts, 1));
+                if (str_starts_with($permission->name, 'menu.')) {
+                    $resource = 'menu access';
+                } elseif (str_starts_with($permission->name, 'controller.')) {
+                    $parts = explode('.', $permission->name);
+                    $resource = ($parts[1] ?? 'controller') . ' controller';
+                } else {
+                    $parts = explode('_', $permission->name);
+                    $resource = implode(' ', array_slice($parts, 1));
+                }
                 return '<span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-medium">' . ucfirst($resource) . '</span>';
             })
             ->addColumn('status', function (Permission $permission) {
@@ -109,11 +116,21 @@ class PermissionsController extends Controller
         // }
 
         $validated = $request->validate([
-            'permissions' => 'array',
-            'permissions.*' => 'exists:permissions,id',
+            'permissions' => 'nullable|array',
+            'permissions.*' => 'integer|exists:permissions,id',
         ]);
 
-        $role->syncPermissions($validated['permissions'] ?? []);
+        $permissionIds = collect($validated['permissions'] ?? [])
+            ->map(fn ($id) => (int) $id)
+            ->filter()
+            ->values();
+
+        $permissions = Permission::query()
+            ->where('guard_name', $role->guard_name)
+            ->whereIn('id', $permissionIds)
+            ->get();
+
+        $role->syncPermissions($permissions);
 
         return redirect()->route('admin.permissions.roles')
             ->with('success', "Permissions for role '{$role->name}' updated successfully");

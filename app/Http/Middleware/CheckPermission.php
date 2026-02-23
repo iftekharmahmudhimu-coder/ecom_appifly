@@ -17,7 +17,7 @@ class CheckPermission
             return redirect('/login');
         }
 
-        if (!auth()->user()->hasPermissionTo($permission)) {
+        if (!auth()->user()->hasPermissionSafe((string) $permission)) {
             abort(403, 'Unauthorized: You do not have permission to access this resource');
         }
 

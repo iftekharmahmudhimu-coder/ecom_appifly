@@ -37,38 +37,67 @@ class PermissionSeeder extends Seeder
             'guard_name' => 'web',
         ]);
 
+        Role::firstOrCreate([
+            'name' => 'customer',
+            'guard_name' => 'web',
+        ]);
+
         // Get all permissions
         $allPermissions = Permission::pluck('name')->toArray();
 
         // Assign all permissions to admin
         $adminRole->syncPermissions($allPermissions);
 
-        // Assign selected permissions to manager
+        // Manager: broad operations, but not full system administration.
         $managerPermissions = [
-            'view_dashboard',
-            'view_users',
-            'view_orders',
-            'create_orders',
-            'edit_orders',
-            'update_order_status',
-            'view_products',
-            'view_settings',
+            // Menu-level permissions
+            'menu.view_dashboard',
+            'menu.manage_users',
+            'menu.manage_orders',
+            'menu.view_pos',
+            'menu.manage_products',
+            'menu.manage_settings',
+            'menu.view_categories',
+            'menu.view_sub_categories',
+            'menu.view_sellers',
+            'menu.view_brands',
+            'menu.view_colors',
+            'menu.view_sizes',
+            'menu.view_units',
+            'menu.view_countries',
+            'menu.view_promo_codes',
+            'menu.view_cms_settings',
+
+            // Product/order actions
+            'controller.products.view',
+            'controller.products.create',
+            'controller.products.edit',
+            'controller.products.delete',
+            'controller.orders.view',
+            'controller.orders.create',
+            'controller.orders.edit',
+            'controller.orders.delete',
+            'controller.orders.manage',
         ];
-        // Filter to only existing permissions
-        $managerPermissions = array_filter($managerPermissions, function ($permission) use ($allPermissions) {
-            return in_array($permission, $allPermissions);
-        });
+        $managerPermissions = array_values(array_filter($managerPermissions, function ($permission) use ($allPermissions) {
+            return in_array($permission, $allPermissions, true);
+        }));
         $managerRole->syncPermissions($managerPermissions);
 
-        // Assign limited permissions to user
+        // User (seller): product-only experience.
         $userPermissions = [
-            'view_dashboard',
-            'view_orders',
+            // Menu-level permission to show Product menus only
+            'menu.manage_products',
+
+            // Product actions
+            'controller.products.view',
+            'controller.products.create',
+            'controller.products.edit',
+            'controller.products.delete',
         ];
-        // Filter to only existing permissions
-        $userPermissions = array_filter($userPermissions, function ($permission) use ($allPermissions) {
-            return in_array($permission, $allPermissions);
-        });
+        $userPermissions = array_values(array_filter($userPermissions, function ($permission) use ($allPermissions) {
+            return in_array($permission, $allPermissions, true);
+        }));
         $userRole->syncPermissions($userPermissions);
     }
 }

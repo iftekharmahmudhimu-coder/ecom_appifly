@@ -37,7 +37,7 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     // Admin Routes
-    Route::prefix('admin')->name('admin.')->group(function () {
+    Route::prefix('admin')->name('admin.')->middleware('check_controller_permission')->group(function () {
         // Users Management
         Route::resource('users', UsersController::class)->except(['show']);
         Route::get('users/search', [UsersController::class, 'search'])->name('users.search');
@@ -69,6 +69,10 @@ Route::middleware(['auth'])->group(function () {
         });
 
         // Products Management
+        Route::get('products-requests', [ProductsController::class, 'requests'])->name('products.requests');
+        Route::get('products-requests-data', [ProductsController::class, 'requests_data'])->name('products.requests_data');
+        Route::patch('products/{product}/approve-request', [ProductsController::class, 'approve_request'])->name('products.requests.approve');
+        Route::patch('products/{product}/reject-request', [ProductsController::class, 'reject_request'])->name('products.requests.reject');
         Route::resource('products', ProductsController::class);
         Route::get('products-data', [ProductsController::class, 'get_data'])->name('products.get_data');
         Route::get('products/sub-categories', [ProductsController::class, 'get_sub_categories'])->name('products.get_sub_categories');

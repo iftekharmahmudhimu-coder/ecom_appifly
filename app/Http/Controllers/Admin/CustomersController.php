@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 use Yajra\DataTables\Facades\DataTables;
 
 class CustomersController extends Controller
@@ -53,6 +53,7 @@ class CustomersController extends Controller
     public function get_data(Request $request)
     {
         $customers = User::query()
+            ->whereHas('roles', fn($q) => $q->where('name', 'customer'))
             ->where('can_access_admin_panel', false)
             ->latest();
 
@@ -93,7 +94,7 @@ class CustomersController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:60', 'unique:users,phone'],
+            'phone' => ['required', 'string', 'max:60', 'unique:users,phone'],
             'email' => ['nullable', 'email', 'max:255', 'unique:users,email'],
             'is_active' => ['nullable', 'boolean'],
             'addresses' => ['nullable', 'array'],
@@ -111,13 +112,16 @@ class CustomersController extends Controller
 
             $customer = User::create([
                 'name' => $validated['name'],
-                'userid' => $userId,
+                'userid' => $validated['phone'] ?? $userId,
                 'phone' => $validated['phone'] ?? null,
                 'email' => $validated['email'] ?? null,
                 'is_active' => (bool) ($validated['is_active'] ?? true),
                 'can_access_admin_panel' => false,
                 'password' => bcrypt(env('DEFAULT_PASSWORD', 'welcome@123')),
             ]);
+
+            Role::findOrCreate('customer', 'web');
+            $customer->syncRoles(['customer']);
 
             $this->syncAddresses($customer, $validated['addresses'] ?? []);
 
@@ -147,7 +151,7 @@ class CustomersController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:60', 'unique:users,phone,' . $customer->id],
+            'phone' => ['required', 'string', 'max:60', 'unique:users,phone,' . $customer->id],
             'email' => ['nullable', 'email', 'max:255', 'unique:users,email,' . $customer->id],
             'is_active' => ['nullable', 'boolean'],
             'addresses' => ['nullable', 'array'],
@@ -162,8 +166,11 @@ class CustomersController extends Controller
                 'name' => $validated['name'],
                 'phone' => $validated['phone'] ?? null,
                 'email' => $validated['email'] ?? null,
+                'customer_type' => 'user',
                 'is_active' => (bool) ($validated['is_active'] ?? false),
             ]);
+            Role::findOrCreate('customer', 'web');
+            $customer->syncRoles(['customer']);
 
             $this->syncAddresses($customer, $validated['addresses'] ?? []);
 

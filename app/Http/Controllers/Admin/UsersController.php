@@ -25,6 +25,7 @@ class UsersController extends Controller
         $columns = [
             ['data' => 'DT_RowIndex', 'name' => 'DT_RowIndex', 'th' => '#', 'orderable' => false, 'searchable' => false],
             ['data' => 'name', 'name' => 'name', 'th' => 'Name'],
+            ['data' => 'userid', 'name' => 'userid', 'th' => 'User ID'],
             ['data' => 'email', 'name' => 'email', 'th' => 'Email'],
             ['data' => 'roles', 'name' => 'roles', 'th' => 'Role', 'orderable' => false, 'searchable' => false],
             ['data' => 'status', 'name' => 'is_active', 'th' => 'Status', 'orderable' => false, 'searchable' => false],
@@ -54,7 +55,9 @@ class UsersController extends Controller
     public function get_data(Request $request)
     {
         $users = User::with('roles')
-            ->where('can_access_admin_panel', true)
+            ->whereHas('roles', function ($q) {
+                $q->where('name', '!=', 'customer');
+            })
             ->latest();
 
         return DataTables::of($users)
@@ -111,7 +114,7 @@ class UsersController extends Controller
     public function create()
     {
         $roles = Role::query()
-            ->whereNotIn('name', ['user'])
+            ->whereNotIn('name', ['customer'])
             ->orderBy('name')
             ->pluck('name');
 
@@ -166,7 +169,7 @@ class UsersController extends Controller
     public function edit(User $user)
     {
         $roles = Role::query()
-            ->whereNotIn('name', ['user'])
+            ->whereNotIn('name', ['customer'])
             ->orderBy('name')
             ->pluck('name');
         $current_role = $user->roles->pluck('name')->first();

@@ -7,16 +7,21 @@ use App\Models\Seller;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
     use HasFactory, Notifiable, HasRoles;
 
+    protected string $guard_name = 'web';
+
     protected $fillable = [
         'name',
         'userid',
         'email',
+        'phone',
+        'customer_type',
         'password',
         'is_active',
         'is_superadmin',
@@ -54,8 +59,6 @@ class User extends Authenticatable
         // Get menus through permissions assigned to this user's roles
         return Menu::whereHas('permissions', function ($query) {
             $query->whereIn('id', $this->getAllPermissions()->pluck('id'));
-        })->orWhereHas('permissions', function ($query) {
-            $query->whereIn('id', \Spatie\Permission\Models\Permission::whereIn('name', $this->getAllPermissions()->pluck('name'))->pluck('id'));
         });
     }
 
@@ -73,8 +76,62 @@ class User extends Authenticatable
             return false;
         }
 
-        // Check if user has any permission required by this menu
-        return $menu->permissions->intersect($this->getAllPermissions())->count() > 0;
+        if ($menu->permissions->isEmpty()) {
+            return true;
+        }
+
+        return $this->hasAnyPermissionSafe($menu->permissions->pluck('name')->all());
+    }
+
+    /**
+     * Safe permission check that never throws PermissionDoesNotExist.
+     */
+    public function hasPermissionSafe(string $permission): bool
+    {
+        if ($this->is_superadmin || $this->is_superuser) {
+            return true;
+        }
+
+        if (!Permission::where('name', $permission)->where('guard_name', $this->permissionGuardName())->exists()) {
+            return false;
+        }
+
+        return $this->hasPermissionTo($permission);
+    }
+
+    /**
+     * Safe any-permission check that ignores missing permission names.
+     */
+    public function hasAnyPermissionSafe(array $permissions): bool
+    {
+        if ($this->is_superadmin || $this->is_superuser) {
+            return true;
+        }
+
+        $permissions = array_values(array_unique(array_filter($permissions)));
+        if (empty($permissions)) {
+            return false;
+        }
+
+        $existing = Permission::query()
+            ->where('guard_name', $this->permissionGuardName())
+            ->whereIn('name', $permissions)
+            ->pluck('name')
+            ->all();
+
+        if (empty($existing)) {
+            return false;
+        }
+
+        return $this->hasAnyPermission($existing);
+    }
+
+    /**
+     * Resolve permission guard used by Spatie.
+     */
+    public function permissionGuardName(): string
+    {
+        return (string) ($this->guard_name ?? config('auth.defaults.guard', 'web'));
     }
 
     /**
@@ -90,3 +147,4 @@ class User extends Authenticatable
         return $this->hasMany(CustomerAddress::class)->latest();
     }
 }
+

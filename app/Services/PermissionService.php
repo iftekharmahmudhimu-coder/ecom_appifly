@@ -113,7 +113,6 @@ class PermissionService
      */
     protected function generatePermissionName(string $controller, string $method): ?string
     {
-        // Extract resource name from controller
         $resource = $this->getResourceName($controller);
         $action = $this->getActionType($method);
 
@@ -121,7 +120,7 @@ class PermissionService
             return null;
         }
 
-        return "{$action}_{$resource}";
+        return "controller.{$resource}.{$action}";
     }
 
     /**
@@ -196,7 +195,7 @@ class PermissionService
         $actionLabel = $descriptions[$action] ?? 'Can manage';
         $resourceLabel = ucwords(str_replace('_', ' ', $resource));
 
-        return "{$actionLabel} {$resourceLabel}";
+        return "{$actionLabel} {$resourceLabel} (controller access)";
     }
 
     /**
@@ -215,10 +214,11 @@ class PermissionService
             ]);
         }
 
-        // Delete permissions that no longer exist in controllers
+        // Delete old controller permissions that no longer exist.
+        // Keep menu-level and static/system permissions.
         $validPermissions = array_keys($extractedPermissions);
         Permission::whereNotIn('name', $validPermissions)
-            ->whereNotIn('name', ['manage_roles', 'manage_permissions', 'manage_menus'])
+            ->where('name', 'like', 'controller.%')
             ->delete();
     }
 
@@ -231,9 +231,7 @@ class PermissionService
         $grouped = [];
 
         foreach ($permissions as $permission) {
-            $parts = explode('_', $permission->name);
-            $action = $parts[0] ?? 'other';
-            $resource = implode('_', array_slice($parts, 1)) ?? 'system';
+            $resource = $this->resolvePermissionGroup($permission->name);
 
             if (!isset($grouped[$resource])) {
                 $grouped[$resource] = [];
@@ -243,6 +241,21 @@ class PermissionService
         }
 
         return $grouped;
+    }
+
+    private function resolvePermissionGroup(string $permissionName): string
+    {
+        if (str_starts_with($permissionName, 'menu.')) {
+            return 'menu_access';
+        }
+
+        if (str_starts_with($permissionName, 'controller.')) {
+            $parts = explode('.', $permissionName);
+            return $parts[1] ?? 'controller_other';
+        }
+
+        $parts = explode('_', $permissionName);
+        return implode('_', array_slice($parts, 1)) ?: 'system';
     }
 
     /**
@@ -258,8 +271,8 @@ class PermissionService
      */
     public function getResourcePermissions(string $resource): array
     {
-        return Permission::where('name', 'LIKE', "%_{$resource}")
-            ->orWhere('name', 'LIKE', "{$resource}_%")
+        return Permission::where('name', 'LIKE', "controller.{$resource}.%")
+            ->orWhere('name', 'LIKE', "menu.{$resource}.%")
             ->get()
             ->toArray();
     }

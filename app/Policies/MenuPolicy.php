@@ -7,9 +7,11 @@ use App\Models\User;
 
 class MenuPolicy
 {
-    private function canManage(User $user, string $permission): bool
+    private function canManage(User $user, array $permissions): bool
     {
-        return $user->can($permission) || (bool) ($user->is_superadmin ?? false) || (bool) ($user->is_superuser ?? false);
+        return $user->hasAnyPermissionSafe($permissions)
+            || (bool) ($user->is_superadmin ?? false)
+            || (bool) ($user->is_superuser ?? false);
     }
 
     /**
@@ -17,7 +19,7 @@ class MenuPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $this->canManage($user, 'view_menu');
+        return $this->canManage($user, ['menu.manage_menus', 'menu.view_menus']);
     }
 
     /**
@@ -25,7 +27,7 @@ class MenuPolicy
      */
     public function view(User $user, Menu $menu): bool
     {
-        return $this->canManage($user, 'view_menu');
+        return $this->canManage($user, ['menu.manage_menus', 'menu.view_menus']);
     }
 
     /**
@@ -33,7 +35,7 @@ class MenuPolicy
      */
     public function create(User $user): bool
     {
-        return $this->canManage($user, 'create_menu');
+        return $this->canManage($user, ['menu.manage_menus', 'menu.create_menus']);
     }
 
     /**
@@ -41,7 +43,7 @@ class MenuPolicy
      */
     public function update(User $user, Menu $menu): bool
     {
-        return $this->canManage($user, 'edit_menu');
+        return $this->canManage($user, ['menu.manage_menus', 'menu.edit_menus']);
     }
 
     /**
@@ -49,7 +51,7 @@ class MenuPolicy
      */
     public function delete(User $user, Menu $menu): bool
     {
-        return $this->canManage($user, 'delete_menu');
+        return $this->canManage($user, ['menu.manage_menus', 'menu.delete_menus']);
     }
 
     /**
@@ -57,7 +59,7 @@ class MenuPolicy
      */
     public function restore(User $user, Menu $menu): bool
     {
-        return $this->canManage($user, 'restore_menu');
+        return $this->canManage($user, ['menu.manage_menus']);
     }
 
     /**
@@ -65,6 +67,6 @@ class MenuPolicy
      */
     public function forceDelete(User $user, Menu $menu): bool
     {
-        return $this->canManage($user, 'force_delete_menu');
+        return $this->canManage($user, ['menu.manage_menus']);
     }
 }

@@ -223,7 +223,7 @@
                 </div>
             </section>
 
-            {{-- <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 class="text-2xl font-semibold text-slate-900">Upload or Add Product Video</h2>
                 <div class="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
                     <div>
@@ -246,7 +246,7 @@
                         <input id="video_url" name="video_url" type="url" value="{{ old('video_url') }}" placeholder="https://youtube.com/..." class="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
                     </div>
                 </div>
-            </section> --}}
+            </section>
 
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 class="text-2xl font-semibold text-slate-900">SEO Information</h2>
