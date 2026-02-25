@@ -194,3 +194,4 @@ class SizesController extends Controller
             ->with('success', 'Size deleted successfully.');
     }
 }
+

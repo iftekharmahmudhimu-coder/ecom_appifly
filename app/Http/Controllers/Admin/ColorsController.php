@@ -120,3 +120,4 @@ class ColorsController extends Controller
         return response()->json(['success' => true, 'message' => 'Color deleted successfully.']);
     }
 }
+

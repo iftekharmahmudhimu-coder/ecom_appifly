@@ -162,17 +162,138 @@ class MenuSeeder extends Seeder
                 'permission' => 'menu.view_promo_codes',
             ],
             [
-                'name' => 'CMS Settings',
+                'name' => 'CMS',
                 'icon' => 'LayoutTemplate',
-                'route' => 'admin.cms_settings.index',
                 'order' => 11,
+                'permission' => 'menu.view_cms_settings',
+                'children' => [
+                    [
+                        'name' => 'CMS Settings',
+                        'icon' => 'Settings2',
+                        'route' => 'admin.cms_settings.index',
+                        'order' => 1,
+                        'permission' => 'menu.view_cms_settings',
+                    ],
+                    [
+                        'name' => 'Pages',
+                        'icon' => 'FileText',
+                        'route' => 'admin.custom_pages.index',
+                        'order' => 2,
+                        'permission' => 'menu.view_cms_settings',
+                    ],
+                    [
+                        'name' => 'Menu',
+                        'icon' => 'ListTree',
+                        'route' => 'admin.site_menus.index',
+                        'order' => 3,
+                        'permission' => 'menu.view_cms_settings',
+                    ],
+                    [
+                        'name' => 'Footer',
+                        'icon' => 'LayoutPanelBottom',
+                        'route' => 'admin.footer_builder.index',
+                        'order' => 4,
+                        'permission' => 'menu.view_cms_settings',
+                    ],
+                ],
+            ],
+            [
+                'name' => '3rd Party Config',
+                'icon' => 'Plug',
+                'order' => 12,
+                'permission' => 'menu.view_cms_settings',
+                'children' => [
+                    [
+                        'name' => 'Payment Gateways',
+                        'icon' => 'CreditCard',
+                        'route' => 'admin.payment_gateways.index',
+                        'order' => 1,
+                        'permission' => 'menu.view_cms_settings',
+                    ],
+                    [
+                        'name' => 'Pusher Configuration',
+                        'icon' => 'BellRing',
+                        'route' => 'admin.pusher_config.index',
+                        'order' => 2,
+                        'permission' => 'menu.view_cms_settings',
+                    ],
+                    [
+                        'name' => 'SMS Gateway',
+                        'icon' => 'MessageSquare',
+                        'route' => 'admin.sms_config.index',
+                        'order' => 3,
+                        'permission' => 'menu.view_cms_settings',
+                    ],
+                    [
+                        'name' => 'Mail Config',
+                        'icon' => 'Mail',
+                        'route' => 'admin.mail_config.index',
+                        'order' => 4,
+                        'permission' => 'menu.view_cms_settings',
+                    ],
+                    [
+                        'name' => 'Firebase Notification',
+                        'icon' => 'Flame',
+                        'route' => 'admin.firebase_config.index',
+                        'order' => 5,
+                        'permission' => 'menu.view_cms_settings',
+                    ],
+                ],
+            ],
+            [
+                'name' => 'Refund Management',
+                'icon' => 'RotateCcw',
+                'route' => 'admin.refunds.index',
+                'order' => 13,
+                'permission' => 'menu.view_cms_settings',
+            ],
+            [
+                'name' => 'Withdraws',
+                'icon' => 'Wallet',
+                'route' => 'admin.withdraws.index',
+                'order' => 14,
+                'permission' => 'menu.view_cms_settings',
+            ],
+            [
+                'name' => 'Subscription Plans',
+                'icon' => 'BadgeDollarSign',
+                'route' => 'admin.subscription_plans.index',
+                'order' => 15,
+                'permission' => 'menu.view_cms_settings',
+            ],
+            [
+                'name' => 'Push Notification',
+                'icon' => 'Send',
+                'route' => 'admin.push_notifications.index',
+                'order' => 16,
+                'permission' => 'menu.view_cms_settings',
+            ],
+            [
+                'name' => 'Addons & Plugins',
+                'icon' => 'Puzzle',
+                'route' => 'admin.addons.index',
+                'order' => 17,
+                'permission' => 'menu.view_cms_settings',
+            ],
+            [
+                'name' => 'Contact Us',
+                'icon' => 'Phone',
+                'route' => 'admin.contact_us.index',
+                'order' => 18,
+                'permission' => 'menu.view_cms_settings',
+            ],
+            [
+                'name' => 'Languages',
+                'icon' => 'Languages',
+                'route' => 'admin.languages.index',
+                'order' => 19,
                 'permission' => 'menu.view_cms_settings',
             ],
             [
                 'name' => 'Permissions',
                 'icon' => 'ShieldCheck',
                 'route' => 'admin.permissions.index',
-                'order' => 12,
+                'order' => 20,
                 'permission' => 'menu.manage_permissions',
                 'children' => [
                     [
@@ -195,7 +316,7 @@ class MenuSeeder extends Seeder
                 'name' => 'Menus',
                 'icon' => 'SquareMenu',
                 'route' => 'admin.menus.index',
-                'order' => 13,
+                'order' => 21,
                 'permission' => 'menu.manage_menus',
             ],
         ];
@@ -280,3 +401,4 @@ class MenuSeeder extends Seeder
         return $permissions;
     }
 }
+

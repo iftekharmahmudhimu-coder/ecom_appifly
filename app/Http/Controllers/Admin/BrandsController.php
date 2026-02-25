@@ -205,3 +205,4 @@ class BrandsController extends Controller
         }
     }
 }
+

@@ -74,3 +74,4 @@ class CmsSettingsController extends Controller
         return response()->json($settings);
     }
 }
+

@@ -18,6 +18,20 @@ use App\Http\Controllers\Admin\PosController;
 use App\Http\Controllers\Admin\PromoCodesController;
 use App\Http\Controllers\Admin\CustomersController;
 use App\Http\Controllers\Admin\MenuController;
+use App\Http\Controllers\Admin\RefundManagementController;
+use App\Http\Controllers\Admin\WithdrawsController;
+use App\Http\Controllers\Admin\SubscriptionPlansController;
+use App\Http\Controllers\Admin\CustomPagesController;
+use App\Http\Controllers\Admin\SiteMenusController;
+use App\Http\Controllers\Admin\FooterBuilderController;
+use App\Http\Controllers\Admin\PaymentGatewaysController;
+use App\Http\Controllers\Admin\SmsConfigurationsController;
+use App\Http\Controllers\Admin\PusherConfigurationsController;
+use App\Http\Controllers\Admin\MailConfigurationsController;
+use App\Http\Controllers\Admin\FirebaseConfigurationsController;
+use App\Http\Controllers\Admin\AddonsController;
+use App\Http\Controllers\Admin\ContactUsController;
+use App\Http\Controllers\Admin\LanguagesController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\CountriesController;
@@ -138,6 +152,52 @@ Route::middleware(['auth'])->group(function () {
         Route::get('menus/accessible/get', [MenuController::class, 'get_accessible_menus'])->name('menus.accessible');
         Route::post('menus/{menu}/attach-permissions', [MenuController::class, 'attach_permissions'])->name('menus.attach_permissions');
         Route::delete('menus/{menu}/permissions/{permission}', [MenuController::class, 'detach_permission'])->name('menus.detach_permission');
+
+        // Business modules
+        Route::get('refunds', [RefundManagementController::class, 'index'])->name('refunds.index');
+        Route::get('withdraws', [WithdrawsController::class, 'index'])->name('withdraws.index');
+        Route::post('withdraws', [WithdrawsController::class, 'store'])->name('withdraws.store');
+        Route::post('withdraws/status', [WithdrawsController::class, 'updateStatus'])->name('withdraws.status');
+
+        Route::get('subscription-plans', [SubscriptionPlansController::class, 'index'])->name('subscription_plans.index');
+        Route::get('subscription-plans/create', [SubscriptionPlansController::class, 'create'])->name('subscription_plans.create');
+        Route::post('subscription-plans', [SubscriptionPlansController::class, 'store'])->name('subscription_plans.store');
+        Route::post('subscription-plans/{id}/delete', [SubscriptionPlansController::class, 'delete'])->name('subscription_plans.delete');
+
+        Route::get('custom-pages', [CustomPagesController::class, 'index'])->name('custom_pages.index');
+        Route::get('custom-pages/create', [CustomPagesController::class, 'create'])->name('custom_pages.create');
+        Route::post('custom-pages', [CustomPagesController::class, 'store'])->name('custom_pages.store');
+
+        Route::get('site-menus', [SiteMenusController::class, 'index'])->name('site_menus.index');
+        Route::post('site-menus', [SiteMenusController::class, 'store'])->name('site_menus.store');
+        Route::get('footer-builder', [FooterBuilderController::class, 'index'])->name('footer_builder.index');
+
+        Route::get('payment-gateways', [PaymentGatewaysController::class, 'index'])->name('payment_gateways.index');
+        Route::post('payment-gateways/{gateway}', [PaymentGatewaysController::class, 'update'])->name('payment_gateways.update');
+
+        Route::get('sms-configurations', [SmsConfigurationsController::class, 'index'])->name('sms_config.index');
+        Route::post('sms-configurations/{provider}', [SmsConfigurationsController::class, 'update'])->name('sms_config.update');
+        Route::get('pusher-configurations', [PusherConfigurationsController::class, 'index'])->name('pusher_config.index');
+        Route::post('pusher-configurations', [PusherConfigurationsController::class, 'update'])->name('pusher_config.update');
+        Route::get('mail-configurations', [MailConfigurationsController::class, 'index'])->name('mail_config.index');
+        Route::post('mail-configurations', [MailConfigurationsController::class, 'update'])->name('mail_config.update');
+        Route::post('mail-configurations/test', [MailConfigurationsController::class, 'test'])->name('mail_config.test');
+
+        Route::get('firebase-configurations', [FirebaseConfigurationsController::class, 'index'])->name('firebase_config.index');
+        Route::post('firebase-configurations', [FirebaseConfigurationsController::class, 'update'])->name('firebase_config.update');
+        Route::get('push-notifications', [FirebaseConfigurationsController::class, 'pushIndex'])->name('push_notifications.index');
+        Route::post('push-notifications', [FirebaseConfigurationsController::class, 'sendPush'])->name('push_notifications.send');
+
+        Route::get('addons', [AddonsController::class, 'index'])->name('addons.index');
+        Route::post('addons/upload', [AddonsController::class, 'upload'])->name('addons.upload');
+        Route::post('addons/{id}/toggle', [AddonsController::class, 'toggle'])->name('addons.toggle');
+        Route::get('contact-us', [ContactUsController::class, 'index'])->name('contact_us.index');
+        Route::post('contact-us', [ContactUsController::class, 'update'])->name('contact_us.update');
+
+        Route::get('languages', [LanguagesController::class, 'index'])->name('languages.index');
+        Route::post('languages', [LanguagesController::class, 'store'])->name('languages.store');
+        Route::post('languages/{code}/default', [LanguagesController::class, 'setDefault'])->name('languages.default');
+        Route::post('languages/{code}/delete', [LanguagesController::class, 'delete'])->name('languages.delete');
 
         Route::get('countries/get_data', [CountriesController::class, 'get_data'])->name('countries.get_data');
         Route::resource('countries', CountriesController::class);

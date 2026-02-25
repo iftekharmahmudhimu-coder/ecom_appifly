@@ -219,3 +219,4 @@ class SellersController extends Controller
         return redirect()->route('admin.sellers.index')->with('success', 'Seller deleted successfully.');
     }
 }
+

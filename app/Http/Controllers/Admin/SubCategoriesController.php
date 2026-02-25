@@ -179,3 +179,4 @@ class SubCategoriesController extends Controller
             ->with('success', 'Sub Category deleted successfully.');
     }
 }
+

@@ -191,3 +191,4 @@ class PermissionsController extends Controller
         return response()->json($this->permissionService->getPermissionsGrouped());
     }
 }
+
