@@ -30,6 +30,17 @@ class SmsConfigurationsController extends Controller
         }
 
         $this->putSettingArray('module_sms_' . $provider, $validated, strtoupper($provider) . ' SMS provider');
+        if (($validated['status'] ?? 'inactive') === 'active') {
+            $otherProvider = $provider === 'twilio' ? 'telesign' : 'twilio';
+            $other = $this->getSettingArray(
+                'module_sms_' . $otherProvider,
+                $otherProvider === 'twilio'
+                    ? ['status' => 'inactive', 'sid' => '', 'token' => '', 'from' => '']
+                    : ['status' => 'inactive', 'customer_id' => '', 'api_key' => '']
+            );
+            $other['status'] = 'inactive';
+            $this->putSettingArray('module_sms_' . $otherProvider, $other, strtoupper($otherProvider) . ' SMS provider');
+        }
 
         return back()->with('success', strtoupper($provider) . ' settings updated.');
     }

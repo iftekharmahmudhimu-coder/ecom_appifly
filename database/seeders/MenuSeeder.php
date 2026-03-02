@@ -252,7 +252,7 @@ class MenuSeeder extends Seeder
                 'icon' => 'Wallet',
                 'route' => 'admin.withdraws.index',
                 'order' => 14,
-                'permission' => 'menu.view_cms_settings',
+                'permission' => 'menu.manage_products',
             ],
             [
                 'name' => 'Subscription Plans',

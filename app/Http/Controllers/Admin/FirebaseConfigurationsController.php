@@ -4,9 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Admin\Concerns\InteractsWithModuleSettings;
 use App\Http\Controllers\Controller;
+use App\Models\PushNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use App\Models\User;
+use App\Services\Integrations\FirebaseNotificationService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Yajra\DataTables\Facades\DataTables;
 
 class FirebaseConfigurationsController extends Controller
@@ -23,8 +28,13 @@ class FirebaseConfigurationsController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'firebase_json' => ['required', 'file', 'mimes:json', 'max:2048'],
+            'firebase_json' => ['required', 'file', 'mimes:json', 'max:4096'],
         ]);
+
+        $current = $this->getSettingArray('module_firebase', ['json_path' => null]);
+        if (! empty($current['json_path'])) {
+            Storage::disk('public')->delete((string) $current['json_path']);
+        }
 
         $path = $validated['firebase_json']->store('module-studio/firebase', 'public');
         $this->putSettingArray('module_firebase', ['json_path' => $path], 'Firebase configuration');
@@ -55,15 +65,60 @@ class FirebaseConfigurationsController extends Controller
         ]);
     }
 
-    public function sendPush(Request $request): RedirectResponse
+    public function sendPush(Request $request, FirebaseNotificationService $firebaseNotificationService): RedirectResponse
     {
-        $request->validate([
+        $validated = $request->validate([
             'title' => ['required', 'string', 'max:180'],
             'message' => ['required', 'string', 'max:1000'],
-            'recipient_ids' => ['array'],
+            'recipient_ids' => ['required', 'array', 'min:1'],
+            'recipient_ids.*' => ['integer', 'exists:users,id'],
         ]);
 
-        return back()->with('success', 'Push notification request submitted successfully.');
+        $users = User::query()
+            ->whereIn('id', $validated['recipient_ids'])
+            ->get(['id', 'user_meta']);
+
+        if ($users->isEmpty()) {
+            return back()->withErrors(['recipient_ids' => 'No valid recipients selected.']);
+        }
+
+        try {
+            $result = $firebaseNotificationService->sendToUsers(
+                $users,
+                $validated['title'],
+                $validated['message'],
+                ['source' => 'admin_panel']
+            );
+        } catch (RuntimeException $exception) {
+            return back()->withErrors(['firebase' => $exception->getMessage()]);
+        }
+
+        $pushNotification = PushNotification::create([
+            'title' => $validated['title'],
+            'message' => $validated['message'],
+            'device_type' => 'all',
+            'created_by' => auth()->id(),
+            'sent_at' => now(),
+        ]);
+
+        $tokenByUserId = $result['token_by_user_id'] ?? [];
+        $recipientRows = [];
+        foreach ($users as $user) {
+            $recipientRows[] = [
+                'push_notification_id' => $pushNotification->id,
+                'user_id' => $user->id,
+                'status' => isset($tokenByUserId[$user->id]) ? 'sent' : 'skipped_no_token',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+        }
+
+        DB::table('push_notification_recipients')->insert($recipientRows);
+
+        return back()->with(
+            'success',
+            'Push notification sent. Sent: ' . (int) ($result['sent'] ?? 0) . ', failed: ' . (int) ($result['failed'] ?? 0)
+        );
     }
 }
 

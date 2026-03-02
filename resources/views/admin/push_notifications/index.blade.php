@@ -16,7 +16,7 @@
                     <div class="font-semibold">Firebase Configuration Incomplete</div>
                     <div>Please complete Firebase configuration to enable notifications. Notifications will not be sent without it.</div>
                 </div>
-                <a href="{{ route('admin.firebase_config.index') }}" class="rounded bg-rose-600 px-4 py-2 text-white">Go to Config</a>
+                <a href="{{ route('admin.firebase_config.index') }}" class="rounded bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700">Go to Config</a>
             </div>
         </div>
     @endif
