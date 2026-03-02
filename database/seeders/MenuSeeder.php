@@ -47,7 +47,7 @@ class MenuSeeder extends Seeder
             ],
             [
                 'name' => 'Order Management',
-                'icon' => 'ShoppingCart',
+                'icon' => 'shopping-cart',
                 'order' => 3,
                 'permission' => 'menu.manage_orders',
                 'children' => [
@@ -92,7 +92,7 @@ class MenuSeeder extends Seeder
             [
                 'name' => 'Settings',
                 'icon' => 'Settings',
-                'route' => 'admin.settings',
+                'route' => '',
                 'order' => 5,
                 'permission' => 'menu.manage_settings',
                 'children' => [
@@ -135,7 +135,7 @@ class MenuSeeder extends Seeder
             ],
             [
                 'name' => 'Sub Categories',
-                'icon' => 'ListTree',
+                'icon' => 'Layers3',
                 'route' => 'admin.sub_categories.index',
                 'order' => 7,
                 'permission' => 'menu.view_sub_categories',
@@ -156,24 +156,24 @@ class MenuSeeder extends Seeder
             ],
             [
                 'name' => 'Promotion Management',
-                'icon' => 'BadgePercent',
+                'icon' => 'ticket-plus',
                 'route' => 'admin.promotion_management.promo_codes.index',
                 'order' => 10,
                 'permission' => 'menu.view_promo_codes',
             ],
             [
                 'name' => 'CMS',
-                'icon' => 'LayoutTemplate',
+                'icon' => 'component',
                 'order' => 11,
                 'permission' => 'menu.view_cms_settings',
                 'children' => [
-                    [
-                        'name' => 'CMS Settings',
-                        'icon' => 'Settings2',
-                        'route' => 'admin.cms_settings.index',
-                        'order' => 1,
-                        'permission' => 'menu.view_cms_settings',
-                    ],
+                    // [
+                    //     'name' => 'CMS Settings',
+                    //     'icon' => 'Settings2',
+                    //     'route' => 'admin.cms_settings.index',
+                    //     'order' => 1,
+                    //     'permission' => 'menu.view_cms_settings',
+                    // ],
                     [
                         'name' => 'Pages',
                         'icon' => 'FileText',
@@ -242,7 +242,7 @@ class MenuSeeder extends Seeder
             ],
             [
                 'name' => 'Refund Management',
-                'icon' => 'RotateCcw',
+                'icon' => 'banknote-arrow-down',
                 'route' => 'admin.refunds.index',
                 'order' => 13,
                 'permission' => 'menu.view_cms_settings',
@@ -256,7 +256,7 @@ class MenuSeeder extends Seeder
             ],
             [
                 'name' => 'Subscription Plans',
-                'icon' => 'BadgeDollarSign',
+                'icon' => 'notepad-text',
                 'route' => 'admin.subscription_plans.index',
                 'order' => 15,
                 'permission' => 'menu.view_cms_settings',
@@ -291,7 +291,7 @@ class MenuSeeder extends Seeder
             ],
             [
                 'name' => 'Permissions',
-                'icon' => 'ShieldCheck',
+                'icon' => 'refresh-cw',
                 'route' => 'admin.permissions.index',
                 'order' => 20,
                 'permission' => 'menu.manage_permissions',
@@ -314,7 +314,7 @@ class MenuSeeder extends Seeder
             ],
             [
                 'name' => 'Menus',
-                'icon' => 'SquareMenu',
+                'icon' => 'menu',
                 'route' => 'admin.menus.index',
                 'order' => 21,
                 'permission' => 'menu.manage_menus',
@@ -401,4 +401,3 @@ class MenuSeeder extends Seeder
         return $permissions;
     }
 }
-
