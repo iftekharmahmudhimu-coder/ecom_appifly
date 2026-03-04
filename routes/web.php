@@ -35,6 +35,7 @@ use App\Http\Controllers\Admin\FirebaseConfigurationsController;
 use App\Http\Controllers\Admin\AddonsController;
 use App\Http\Controllers\Admin\ContactUsController;
 use App\Http\Controllers\Admin\LanguagesController;
+use App\Http\Controllers\Admin\BusinessSettingsController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\CountriesController;
@@ -224,6 +225,43 @@ Route::middleware(['auth'])->group(function () {
         Route::post('languages', [LanguagesController::class, 'store'])->name('languages.store');
         Route::post('languages/{code}/default', [LanguagesController::class, 'setDefault'])->name('languages.default');
         Route::post('languages/{code}/delete', [LanguagesController::class, 'delete'])->name('languages.delete');
+
+        Route::prefix('business-settings')->name('business_settings.')->group(function () {
+            Route::get('general', [BusinessSettingsController::class, 'general'])->name('general');
+            Route::post('general', [BusinessSettingsController::class, 'updateGeneral'])->name('general.update');
+
+            Route::get('setup', [BusinessSettingsController::class, 'setup'])->name('setup');
+            Route::post('setup', [BusinessSettingsController::class, 'updateSetup'])->name('setup.update');
+
+            Route::get('verification', [BusinessSettingsController::class, 'verification'])->name('verification');
+            Route::post('verification', [BusinessSettingsController::class, 'updateVerification'])->name('verification.update');
+
+            Route::get('ai-prompt', [BusinessSettingsController::class, 'aiPrompt'])->name('ai_prompt');
+            Route::post('ai-prompt', [BusinessSettingsController::class, 'updateAiPrompt'])->name('ai_prompt.update');
+
+            Route::get('currency', [BusinessSettingsController::class, 'currencyIndex'])->name('currency.index');
+            Route::get('currency/create', [BusinessSettingsController::class, 'currencyCreate'])->name('currency.create');
+            Route::post('currency', [BusinessSettingsController::class, 'currencyStore'])->name('currency.store');
+            Route::get('currency/{id}/edit', [BusinessSettingsController::class, 'currencyEdit'])->name('currency.edit');
+            Route::put('currency/{id}', [BusinessSettingsController::class, 'currencyUpdate'])->name('currency.update');
+            Route::delete('currency/{id}', [BusinessSettingsController::class, 'currencyDelete'])->name('currency.delete');
+
+            Route::get('vat-tax', [BusinessSettingsController::class, 'vatTax'])->name('vat_tax');
+            Route::post('vat-tax', [BusinessSettingsController::class, 'vatTaxStore'])->name('vat_tax.store');
+            Route::put('vat-tax/{id}', [BusinessSettingsController::class, 'vatTaxUpdate'])->name('vat_tax.update');
+            Route::delete('vat-tax/{id}', [BusinessSettingsController::class, 'vatTaxDelete'])->name('vat_tax.delete');
+
+            Route::get('theme-colors', [BusinessSettingsController::class, 'themeColors'])->name('theme_colors');
+            Route::post('theme-colors', [BusinessSettingsController::class, 'updateThemeColors'])->name('theme_colors.update');
+
+            Route::get('social-links', [BusinessSettingsController::class, 'socialLinks'])->name('social_links');
+            Route::put('social-links/{id}', [BusinessSettingsController::class, 'socialLinksUpdate'])->name('social_links.update');
+
+            Route::get('ticket-issue-types', [BusinessSettingsController::class, 'ticketIssueTypes'])->name('ticket_issue_types');
+            Route::post('ticket-issue-types', [BusinessSettingsController::class, 'ticketIssueTypesStore'])->name('ticket_issue_types.store');
+            Route::put('ticket-issue-types/{id}', [BusinessSettingsController::class, 'ticketIssueTypesUpdate'])->name('ticket_issue_types.update');
+            Route::delete('ticket-issue-types/{id}', [BusinessSettingsController::class, 'ticketIssueTypesDelete'])->name('ticket_issue_types.delete');
+        });
 
         Route::get('countries/get_data', [CountriesController::class, 'get_data'])->name('countries.get_data');
         Route::resource('countries', CountriesController::class);
