@@ -45,9 +45,19 @@ use App\Http\Controllers\Admin\BusinessVatTaxSettingsController;
 use App\Http\Controllers\Admin\BusinessThemeColorsSettingsController;
 use App\Http\Controllers\Admin\BusinessSocialLinksSettingsController;
 use App\Http\Controllers\Admin\BusinessTicketIssueTypesSettingsController;
+use App\Http\Controllers\InstallController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\CountriesController;
+
+Route::prefix('install')->name('installer.')->group(function () {
+    Route::get('/', [InstallController::class, 'index'])->name('index');
+    Route::post('/complete', [InstallController::class, 'completeInstallation'])->name('complete');
+    Route::post('/purchase', [InstallController::class, 'savePurchase'])->name('purchase');
+    Route::post('/application', [InstallController::class, 'saveApplication'])->name('application');
+    Route::post('/database', [InstallController::class, 'saveDatabase'])->name('database');
+    Route::post('/run', [InstallController::class, 'runInstallation'])->name('run');
+});
 
 // Redirect home to dashboard
 Route::redirect('/', 'dashboard');

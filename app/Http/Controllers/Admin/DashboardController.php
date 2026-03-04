@@ -3,7 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Product;
+use App\Models\Seller;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 
 class DashboardController extends Controller
 {
@@ -21,56 +26,81 @@ class DashboardController extends Controller
      */
     public function get_data()
     {
-        // Get total users
+        $now = now();
+        $monthStart = $now->copy()->startOfMonth();
+        $monthEnd = $now->copy()->endOfMonth();
+        $prevMonthStart = $now->copy()->subMonthNoOverflow()->startOfMonth();
+        $prevMonthEnd = $now->copy()->subMonthNoOverflow()->endOfMonth();
+
         $totalUsers = User::count();
+        $totalOrders = Order::count();
+        $totalRevenueValue = (float) Order::sum('total_amount');
+        $totalRevenue = '$' . number_format($totalRevenueValue, 2);
 
-        // Get total orders (mock data - replace with real Order model when created)
-        $totalOrders = rand(850, 900);
+        $deliveredOrders = Order::where('status', 'delivered')->count();
+        $conversionRateValue = $totalOrders > 0 ? round(($deliveredOrders / $totalOrders) * 100, 2) : 0.00;
+        $conversionRate = number_format($conversionRateValue, 2) . '%';
 
-        // Get total revenue (mock data - replace with real calculation)
-        $totalRevenue = '$' . number_format(rand(40000, 50000), 2);
+        $usersThisMonth = User::whereBetween('created_at', [$monthStart, $monthEnd])->count();
+        $usersPrevMonth = User::whereBetween('created_at', [$prevMonthStart, $prevMonthEnd])->count();
+        $trendUsers = $this->percentChange($usersThisMonth, $usersPrevMonth);
 
-        // Get conversion rate (mock data - replace with real calculation)
-        $conversionRate = number_format(rand(300, 350) / 100, 2) . '%';
+        $ordersThisMonth = Order::whereBetween('created_at', [$monthStart, $monthEnd])->count();
+        $ordersPrevMonth = Order::whereBetween('created_at', [$prevMonthStart, $prevMonthEnd])->count();
+        $trendOrders = $this->percentChange($ordersThisMonth, $ordersPrevMonth);
 
-        // Get trending values
-        $trendUsers = rand(5, 20);
-        $trendOrders = rand(5, 15);
-        $trendRevenue = rand(10, 30);
-        $trendConversion = '-' . rand(1, 5);
+        $revenueThisMonth = (float) Order::whereBetween('created_at', [$monthStart, $monthEnd])->sum('total_amount');
+        $revenuePrevMonth = (float) Order::whereBetween('created_at', [$prevMonthStart, $prevMonthEnd])->sum('total_amount');
+        $trendRevenue = $this->percentChange($revenueThisMonth, $revenuePrevMonth);
 
-        // Get recent orders data (mock data for now)
-        $recentOrders = [
-            [
-                'id' => '#12345',
-                'customer' => 'John Doe',
-                'amount' => '$299.99',
-                'date' => 'Jan 18, 2026',
-                'status' => 'completed',
-            ],
-            [
-                'id' => '#12346',
-                'customer' => 'Jane Smith',
-                'amount' => '$149.99',
-                'date' => 'Jan 17, 2026',
-                'status' => 'processing',
-            ],
-            [
-                'id' => '#12347',
-                'customer' => 'Mike Johnson',
-                'amount' => '$450.00',
-                'date' => 'Jan 16, 2026',
-                'status' => 'pending',
-            ],
-        ];
+        $deliveredThisMonth = Order::whereBetween('created_at', [$monthStart, $monthEnd])->where('status', 'delivered')->count();
+        $deliveredPrevMonth = Order::whereBetween('created_at', [$prevMonthStart, $prevMonthEnd])->where('status', 'delivered')->count();
+        $conversionThisMonth = $ordersThisMonth > 0 ? ($deliveredThisMonth / $ordersThisMonth) * 100 : 0;
+        $conversionPrevMonth = $ordersPrevMonth > 0 ? ($deliveredPrevMonth / $ordersPrevMonth) * 100 : 0;
+        $trendConversion = $this->percentChange($conversionThisMonth, $conversionPrevMonth);
 
-        // Get top products (mock data)
-        $topProducts = [
-            ['name' => 'Product 1', 'sales' => 234],
-            ['name' => 'Product 2', 'sales' => 189],
-            ['name' => 'Product 3', 'sales' => 156],
-            ['name' => 'Product 4', 'sales' => 123],
-        ];
+        $recentOrders = Order::with('user')
+            ->latest()
+            ->limit(10)
+            ->get()
+            ->map(function (Order $order) {
+                $currency = $order->currency ?: 'USD';
+                return [
+                    'order_id' => $order->id,
+                    'id' => '#' . ($order->order_number ?: $order->id),
+                    'customer' => $order->user?->name ?: 'Guest',
+                    'amount' => $currency . ' ' . number_format((float) $order->total_amount, 2),
+                    'date' => $order->created_at?->format('M d, Y') ?: '-',
+                    'status' => (string) $order->status,
+                ];
+            })
+            ->all();
+
+        $topProducts = OrderItem::query()
+            ->selectRaw('COALESCE(product_name, "Unknown Product") as name, SUM(quantity) as sales')
+            ->groupBy('product_name')
+            ->orderByDesc('sales')
+            ->limit(5)
+            ->get()
+            ->map(fn ($item) => ['name' => $item->name, 'sales' => (int) $item->sales])
+            ->all();
+
+        $ordersByStatus = Order::query()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->toArray();
+
+        $salesByDay = collect(range(6, 0))
+            ->map(function (int $daysAgo) {
+                $date = Carbon::today()->subDays($daysAgo);
+                $amount = (float) Order::whereDate('created_at', $date)->sum('total_amount');
+                return [
+                    'label' => $date->format('M d'),
+                    'value' => $amount,
+                ];
+            })
+            ->all();
 
         return [
             'totalUsers' => $totalUsers,
@@ -83,7 +113,20 @@ class DashboardController extends Controller
             'trendConversion' => $trendConversion,
             'recentOrders' => $recentOrders,
             'topProducts' => $topProducts,
+            'ordersByStatus' => $ordersByStatus,
+            'salesByDay' => $salesByDay,
+            'activeProducts' => Product::where('is_active', true)->count(),
+            'activeSellers' => Seller::where('is_active', true)->count(),
         ];
+    }
+
+    private function percentChange(float|int $current, float|int $previous): float
+    {
+        if ((float) $previous === 0.0) {
+            return (float) $current > 0 ? 100.0 : 0.0;
+        }
+
+        return round((($current - $previous) / $previous) * 100, 2);
     }
 }
 

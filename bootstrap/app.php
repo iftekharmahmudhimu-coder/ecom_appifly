@@ -16,6 +16,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'check_permission' => \App\Http\Middleware\CheckPermission::class,
             'check_menu_permission' => \App\Http\Middleware\CheckMenuPermission::class,
             'check_controller_permission' => \App\Http\Middleware\CheckControllerPermission::class,
+            'check_purchase_installation' => \App\Http\Middleware\CheckPurchaseInstallation::class,
+        ]);
+
+        $middleware->appendToGroup('web', [
+            \App\Http\Middleware\CheckPurchaseInstallation::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
