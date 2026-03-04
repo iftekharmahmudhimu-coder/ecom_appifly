@@ -236,6 +236,7 @@ class BusinessSettingsController extends Controller
             'name' => ['required', 'string', 'max:50'],
             'symbol' => ['required', 'string', 'max:20'],
             'rate' => ['required', 'numeric', 'min:0'],
+            'is_active' => ['nullable', 'boolean'],
         ]);
 
         $currencies = collect($this->getSettingArray('module_business_currencies', $this->defaultCurrencies()))->values();
@@ -245,7 +246,7 @@ class BusinessSettingsController extends Controller
             'symbol' => $validated['symbol'],
             'rate' => (float) $validated['rate'],
             'is_default' => false,
-            'is_active' => true,
+            'is_active' => $request->boolean('is_active', true),
         ]);
 
         $this->putSettingArray('module_business_currencies', $currencies->all(), 'Business currencies');
@@ -259,6 +260,10 @@ class BusinessSettingsController extends Controller
             ->first(fn ($item) => (int) ($item['id'] ?? 0) === $id);
         abort_if(!$currency, 404);
 
+        if (request()->expectsJson() || request()->ajax()) {
+            return response()->json($currency);
+        }
+
         return view('admin.business_settings.currency.edit', compact('currency'));
     }
 
@@ -268,6 +273,7 @@ class BusinessSettingsController extends Controller
             'name' => ['required', 'string', 'max:50'],
             'symbol' => ['required', 'string', 'max:20'],
             'rate' => ['required', 'numeric', 'min:0'],
+            'is_active' => ['nullable', 'boolean'],
         ]);
 
         $currencies = collect($this->getSettingArray('module_business_currencies', $this->defaultCurrencies()))
@@ -276,6 +282,7 @@ class BusinessSettingsController extends Controller
                     $item['name'] = strtoupper(trim($validated['name']));
                     $item['symbol'] = $validated['symbol'];
                     $item['rate'] = (float) $validated['rate'];
+                    $item['is_active'] = $request->boolean('is_active');
                 }
                 return $item;
             })->values();
@@ -285,7 +292,7 @@ class BusinessSettingsController extends Controller
         return redirect()->route('admin.business_settings.currency.index')->with('success', 'Currency updated successfully.');
     }
 
-    public function currencyDelete(int $id): RedirectResponse
+    public function currencyDelete(int $id)
     {
         $currencies = collect($this->getSettingArray('module_business_currencies', $this->defaultCurrencies()))
             ->reject(fn ($item) => (int) ($item['id'] ?? 0) === $id)
@@ -293,6 +300,10 @@ class BusinessSettingsController extends Controller
             ->all();
 
         $this->putSettingArray('module_business_currencies', $currencies, 'Business currencies');
+
+        if (request()->expectsJson() || request()->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Currency deleted successfully.']);
+        }
 
         return back()->with('success', 'Currency deleted successfully.');
     }
@@ -309,6 +320,7 @@ class BusinessSettingsController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:80'],
             'percentage' => ['required', 'numeric', 'min:0'],
+            'is_active' => ['nullable', 'boolean'],
         ]);
 
         $taxes = collect($this->getSettingArray('module_business_vat_taxes', $this->defaultVatTaxes()))->values();
@@ -316,12 +328,21 @@ class BusinessSettingsController extends Controller
             'id' => ((int) $taxes->max('id')) + 1,
             'name' => $validated['name'],
             'percentage' => (float) $validated['percentage'],
-            'is_active' => true,
+            'is_active' => $request->boolean('is_active', true),
         ]);
 
         $this->putSettingArray('module_business_vat_taxes', $taxes->all(), 'Business VAT and Tax settings');
 
         return back()->with('success', 'Tax added successfully.');
+    }
+
+    public function vatTaxEdit(int $id)
+    {
+        $tax = collect($this->getSettingArray('module_business_vat_taxes', $this->defaultVatTaxes()))
+            ->first(fn ($item) => (int) ($item['id'] ?? 0) === $id);
+        abort_if(!$tax, 404);
+
+        return response()->json($tax);
     }
 
     public function vatTaxUpdate(Request $request, int $id): RedirectResponse
@@ -347,7 +368,7 @@ class BusinessSettingsController extends Controller
         return back()->with('success', 'Tax updated successfully.');
     }
 
-    public function vatTaxDelete(int $id): RedirectResponse
+    public function vatTaxDelete(int $id)
     {
         $taxes = collect($this->getSettingArray('module_business_vat_taxes', $this->defaultVatTaxes()))
             ->reject(fn ($item) => (int) ($item['id'] ?? 0) === $id)
@@ -356,13 +377,37 @@ class BusinessSettingsController extends Controller
 
         $this->putSettingArray('module_business_vat_taxes', $taxes, 'Business VAT and Tax settings');
 
+        if (request()->expectsJson() || request()->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Tax deleted successfully.']);
+        }
+
         return back()->with('success', 'Tax deleted successfully.');
     }
 
     public function themeColors()
     {
+        $settings = $this->getSettingArray('module_business_theme_colors', $this->defaultThemeColors());
+        $palette = collect($settings['palette'] ?? [])
+            ->map(function ($color, $index) {
+                if (is_array($color)) {
+                    return [
+                        'id' => (int) ($color['id'] ?? ($index + 1)),
+                        'hex' => strtoupper((string) ($color['hex'] ?? '#000000')),
+                    ];
+                }
+
+                return [
+                    'id' => $index + 1,
+                    'hex' => strtoupper((string) $color),
+                ];
+            })
+            ->values()
+            ->all();
+
+        $settings['palette'] = $palette;
+
         return view('admin.business_settings.theme_colors', [
-            'settings' => $this->getSettingArray('module_business_theme_colors', $this->defaultThemeColors()),
+            'settings' => $settings,
         ]);
     }
 
@@ -373,14 +418,109 @@ class BusinessSettingsController extends Controller
             'secondary' => ['required', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
         ]);
 
-        $settings = array_merge($this->defaultThemeColors(), [
-            'primary' => $validated['primary'],
-            'secondary' => $validated['secondary'],
-        ]);
+        $settings = $this->getSettingArray('module_business_theme_colors', $this->defaultThemeColors());
+        $settings['primary'] = strtoupper($validated['primary']);
+        $settings['secondary'] = strtoupper($validated['secondary']);
+        $settings['palette'] = collect($settings['palette'] ?? [])->values()->all();
 
         $this->putSettingArray('module_business_theme_colors', $settings, 'Business theme colors');
 
         return back()->with('success', 'Theme colors updated successfully.');
+    }
+
+    public function themePaletteStore(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'hex' => ['required', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
+        ]);
+
+        $settings = $this->getSettingArray('module_business_theme_colors', $this->defaultThemeColors());
+        $palette = collect($settings['palette'] ?? [])->map(function ($item, $index) {
+            if (is_array($item)) {
+                return ['id' => (int) ($item['id'] ?? ($index + 1)), 'hex' => strtoupper((string) ($item['hex'] ?? '#000000'))];
+            }
+            return ['id' => $index + 1, 'hex' => strtoupper((string) $item)];
+        })->values();
+
+        $hex = strtoupper($validated['hex']);
+        if ($palette->contains(fn($item) => ($item['hex'] ?? '') === $hex)) {
+            return back()->withErrors(['hex' => 'This color already exists in palette.']);
+        }
+
+        $palette->push([
+            'id' => ((int) $palette->max('id')) + 1,
+            'hex' => $hex,
+        ]);
+
+        $settings['palette'] = $palette->all();
+        $this->putSettingArray('module_business_theme_colors', $settings, 'Business theme colors');
+
+        return back()->with('success', 'Palette color added successfully.');
+    }
+
+    public function themePaletteEdit(int $id)
+    {
+        $settings = $this->getSettingArray('module_business_theme_colors', $this->defaultThemeColors());
+        $palette = collect($settings['palette'] ?? [])->map(function ($item, $index) {
+            if (is_array($item)) {
+                return ['id' => (int) ($item['id'] ?? ($index + 1)), 'hex' => strtoupper((string) ($item['hex'] ?? '#000000'))];
+            }
+            return ['id' => $index + 1, 'hex' => strtoupper((string) $item)];
+        });
+
+        $color = $palette->first(fn($item) => (int) ($item['id'] ?? 0) === $id);
+        abort_if(!$color, 404);
+
+        return response()->json($color);
+    }
+
+    public function themePaletteUpdate(Request $request, int $id): RedirectResponse
+    {
+        $validated = $request->validate([
+            'hex' => ['required', 'string', 'regex:/^#([A-Fa-f0-9]{6})$/'],
+        ]);
+
+        $settings = $this->getSettingArray('module_business_theme_colors', $this->defaultThemeColors());
+        $hex = strtoupper($validated['hex']);
+        $palette = collect($settings['palette'] ?? [])->map(function ($item, $index) use ($id, $hex) {
+            $normalized = is_array($item)
+                ? ['id' => (int) ($item['id'] ?? ($index + 1)), 'hex' => strtoupper((string) ($item['hex'] ?? '#000000'))]
+                : ['id' => $index + 1, 'hex' => strtoupper((string) $item)];
+
+            if ((int) $normalized['id'] === $id) {
+                $normalized['hex'] = $hex;
+            }
+
+            return $normalized;
+        })->values();
+
+        $settings['palette'] = $palette->all();
+        $this->putSettingArray('module_business_theme_colors', $settings, 'Business theme colors');
+
+        return back()->with('success', 'Palette color updated successfully.');
+    }
+
+    public function themePaletteDelete(int $id)
+    {
+        $settings = $this->getSettingArray('module_business_theme_colors', $this->defaultThemeColors());
+        $palette = collect($settings['palette'] ?? [])->map(function ($item, $index) {
+            if (is_array($item)) {
+                return ['id' => (int) ($item['id'] ?? ($index + 1)), 'hex' => strtoupper((string) ($item['hex'] ?? '#000000'))];
+            }
+            return ['id' => $index + 1, 'hex' => strtoupper((string) $item)];
+        })
+            ->reject(fn($item) => (int) ($item['id'] ?? 0) === $id)
+            ->values()
+            ->all();
+
+        $settings['palette'] = $palette;
+        $this->putSettingArray('module_business_theme_colors', $settings, 'Business theme colors');
+
+        if (request()->expectsJson() || request()->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Palette color deleted successfully.']);
+        }
+
+        return back()->with('success', 'Palette color deleted successfully.');
     }
 
     public function socialLinks()
@@ -388,6 +528,38 @@ class BusinessSettingsController extends Controller
         return view('admin.business_settings.social_links', [
             'links' => collect($this->getSettingArray('module_business_social_links', $this->defaultSocialLinks()))->values(),
         ]);
+    }
+
+    public function socialLinksStore(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:80'],
+            'link' => ['nullable', 'url', 'max:255'],
+            'icon' => ['nullable', 'string', 'max:80'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $links = collect($this->getSettingArray('module_business_social_links', $this->defaultSocialLinks()))->values();
+        $links->push([
+            'id' => ((int) $links->max('id')) + 1,
+            'name' => $validated['name'],
+            'link' => $validated['link'] ?? '',
+            'icon' => $validated['icon'] ?? 'fas fa-link',
+            'is_active' => $request->boolean('is_active'),
+        ]);
+
+        $this->putSettingArray('module_business_social_links', $links->all(), 'Business social links');
+
+        return back()->with('success', 'Social link added successfully.');
+    }
+
+    public function socialLinksEdit(int $id)
+    {
+        $link = collect($this->getSettingArray('module_business_social_links', $this->defaultSocialLinks()))
+            ->first(fn ($item) => (int) ($item['id'] ?? 0) === $id);
+        abort_if(!$link, 404);
+
+        return response()->json($link);
     }
 
     public function socialLinksUpdate(Request $request, int $id): RedirectResponse
@@ -413,6 +585,22 @@ class BusinessSettingsController extends Controller
         return back()->with('success', 'Social link updated successfully.');
     }
 
+    public function socialLinksDelete(int $id)
+    {
+        $links = collect($this->getSettingArray('module_business_social_links', $this->defaultSocialLinks()))
+            ->reject(fn ($item) => (int) ($item['id'] ?? 0) === $id)
+            ->values()
+            ->all();
+
+        $this->putSettingArray('module_business_social_links', $links, 'Business social links');
+
+        if (request()->expectsJson() || request()->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Social link deleted successfully.']);
+        }
+
+        return back()->with('success', 'Social link deleted successfully.');
+    }
+
     public function ticketIssueTypes()
     {
         return view('admin.business_settings.ticket_issue_types', [
@@ -424,18 +612,28 @@ class BusinessSettingsController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
+            'is_active' => ['nullable', 'boolean'],
         ]);
 
         $types = collect($this->getSettingArray('module_business_ticket_issue_types', $this->defaultTicketIssueTypes()))->values();
         $types->push([
             'id' => ((int) $types->max('id')) + 1,
             'name' => $validated['name'],
-            'is_active' => true,
+            'is_active' => $request->boolean('is_active', true),
         ]);
 
         $this->putSettingArray('module_business_ticket_issue_types', $types->all(), 'Business ticket issue types');
 
         return back()->with('success', 'Ticket issue type added successfully.');
+    }
+
+    public function ticketIssueTypesEdit(int $id)
+    {
+        $type = collect($this->getSettingArray('module_business_ticket_issue_types', $this->defaultTicketIssueTypes()))
+            ->first(fn ($item) => (int) ($item['id'] ?? 0) === $id);
+        abort_if(!$type, 404);
+
+        return response()->json($type);
     }
 
     public function ticketIssueTypesUpdate(Request $request, int $id): RedirectResponse
@@ -459,7 +657,7 @@ class BusinessSettingsController extends Controller
         return back()->with('success', 'Ticket issue type updated successfully.');
     }
 
-    public function ticketIssueTypesDelete(int $id): RedirectResponse
+    public function ticketIssueTypesDelete(int $id)
     {
         $types = collect($this->getSettingArray('module_business_ticket_issue_types', $this->defaultTicketIssueTypes()))
             ->reject(fn ($item) => (int) ($item['id'] ?? 0) === $id)
@@ -467,6 +665,10 @@ class BusinessSettingsController extends Controller
             ->all();
 
         $this->putSettingArray('module_business_ticket_issue_types', $types, 'Business ticket issue types');
+
+        if (request()->expectsJson() || request()->ajax()) {
+            return response()->json(['success' => true, 'message' => 'Ticket issue type deleted successfully.']);
+        }
 
         return back()->with('success', 'Ticket issue type deleted successfully.');
     }
@@ -586,7 +788,19 @@ class BusinessSettingsController extends Controller
         return [
             'primary' => '#eb2e61',
             'secondary' => '#fbd5df',
-            'palette' => ['#fdeaef', '#fbd5df', '#f7abc0', '#f382a0', '#ef5881', '#eb2e61', '#d42957', '#bc254e', '#a52044', '#8d1c3a', '#761731'],
+            'palette' => [
+                ['id' => 1, 'hex' => '#FDEAEF'],
+                ['id' => 2, 'hex' => '#FBD5DF'],
+                ['id' => 3, 'hex' => '#F7ABC0'],
+                ['id' => 4, 'hex' => '#F382A0'],
+                ['id' => 5, 'hex' => '#EF5881'],
+                ['id' => 6, 'hex' => '#EB2E61'],
+                ['id' => 7, 'hex' => '#D42957'],
+                ['id' => 8, 'hex' => '#BC254E'],
+                ['id' => 9, 'hex' => '#A52044'],
+                ['id' => 10, 'hex' => '#8D1C3A'],
+                ['id' => 11, 'hex' => '#761731'],
+            ],
         ];
     }
 

@@ -5,59 +5,138 @@
         ['label' => 'Ticket Issue Types'],
     ]" />
 
-    <div class="mb-6 flex items-center justify-between">
-        <h1 class="text-3xl font-bold text-slate-900">Ticket Issue Types</h1>
+    <div class="mb-8 flex items-center justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">Ticket Issue Type Management</h1>
+        </div>
+        <button type="button"
+                data-modal-trigger="issue-type-modal"
+                @click="$dispatch('open-modal', 'issue-type-modal'); window.dispatchEvent(new CustomEvent('open-modal', {detail: 'issue-type-modal'}))"
+                class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition font-medium">
+            <i class="fas fa-plus mr-2"></i>Add Issue Type
+        </button>
     </div>
 
-    <div class="rounded-xl border border-slate-200 bg-white p-5">
-        <div class="mb-4">
-            <form method="POST" action="{{ route('admin.business_settings.ticket_issue_types.store') }}" class="flex gap-2">
-                @csrf
-                <input type="text" name="name" placeholder="Create Ticket Issue Type" class="w-full rounded border border-slate-300 px-3 py-2 text-sm" required>
-                <button type="submit" class="inline-flex items-center rounded-lg bg-pink-600 px-5 py-2 font-semibold text-white hover:bg-pink-700">
-                    <i class="fas fa-plus-circle mr-2"></i>Add Ticket Issue Type
-                </button>
-            </form>
-        </div>
+    <x-datatable title="Ticket Issue Type List" id="business-issue-type-table" data-server-side="false" :data-order="json_encode([[0, 'asc']])">
+        <thead class="bg-gray-50">
+            <tr>
+                <th>SL</th>
+                <th>Name</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($types as $index => $type)
+                <tr>
+                    <td>{{ $index + 1 }}</td>
+                    <td>{{ $type['name'] }}</td>
+                    <td>
+                        <span class="px-2 py-1 text-xs font-bold rounded-full {{ !empty($type['is_active']) ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
+                            {{ !empty($type['is_active']) ? 'Active' : 'Inactive' }}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="editIssueType({{ (int) $type['id'] }})" class="px-3 py-1 text-xs font-medium rounded bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
+                                <i class="fas fa-edit"></i> Edit
+                            </button>
+                            <button type="button" onclick="deleteIssueType({{ (int) $type['id'] }}, this)" class="px-3 py-1 text-xs font-medium rounded bg-red-50 text-red-700 hover:bg-red-100 transition">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            @endforeach
+        </tbody>
+    </x-datatable>
 
-        <div class="overflow-x-auto">
-            <table class="min-w-full">
-                <thead class="bg-slate-100">
-                    <tr>
-                        <th class="px-4 py-3 text-left">SL</th>
-                        <th class="px-4 py-3 text-left">Name</th>
-                        <th class="px-4 py-3 text-left">Status</th>
-                        <th class="px-4 py-3 text-left">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($types as $index => $type)
-                        <tr class="border-b border-slate-100">
-                            <td class="px-4 py-3">{{ $index + 1 }}</td>
-                            <td class="px-4 py-3">{{ $type['name'] }}</td>
-                            <td class="px-4 py-3">{{ !empty($type['is_active']) ? 'Active' : 'Inactive' }}</td>
-                            <td class="px-4 py-3">
-                                <details>
-                                    <summary class="cursor-pointer rounded bg-sky-50 px-2 py-1 text-sky-700">Edit</summary>
-                                    <form method="POST" action="{{ route('admin.business_settings.ticket_issue_types.update', $type['id']) }}" class="mt-2 flex gap-2">
-                                        @csrf
-                                        @method('PUT')
-                                        <input type="text" name="name" value="{{ $type['name'] }}" class="rounded border border-slate-300 px-2 py-1 text-sm">
-                                        <input type="hidden" name="is_active" value="0">
-                                        <label class="inline-flex items-center gap-1 text-xs"><input type="checkbox" name="is_active" value="1" @checked(!empty($type['is_active']))>Active</label>
-                                        <button type="submit" class="rounded bg-indigo-600 px-2 py-1 text-xs text-white">Save</button>
-                                    </form>
-                                    <form method="POST" action="{{ route('admin.business_settings.ticket_issue_types.delete', $type['id']) }}" onsubmit="return confirm('Delete this issue type?')" class="mt-1">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="rounded bg-red-50 px-2 py-1 text-xs text-red-700">Delete</button>
-                                    </form>
-                                </details>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
+    <x-dynamic-modal name="issue-type-modal" title="Add Issue Type" :action="route('admin.business_settings.ticket_issue_types.store')" method="POST"
+                     submitText="Add Issue Type" submitColor="purple" :storeRoute="route('admin.business_settings.ticket_issue_types.store')"
+                     :updateRouteBase="url('/admin/business-settings/ticket-issue-types')">
+        @csrf
+        <input type="hidden" name="_method" id="issue-type-form-method" value="POST">
+        <x-input name="name" id="issue_type_name" label="Issue Type Name" type="text" :required="true" placeholder="Order Issue" />
+        <input type="hidden" name="is_active" value="0">
+        <x-checkbox name="is_active" id="issue_type_is_active" label="Active" :checked="true" />
+    </x-dynamic-modal>
 </x-admin-layout>
+
+<script>
+window.editIssueType = function (issueTypeId) {
+    const modal = $('[data-modal-edit="issue-type-modal"]');
+    const form = modal.find('form');
+    const updateRouteBase = modal.data('updateRouteBase');
+
+    fetch(updateRouteBase + '/' + issueTypeId + '/edit', {
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+        }
+    })
+        .then(response => {
+            if (!response.ok) throw new Error('Failed to fetch issue type data');
+            return response.json();
+        })
+        .then(data => {
+            $('#issue_type_name').val(data.name || '');
+            $('#issue_type_is_active').prop('checked', data.is_active ? true : false);
+
+            modal.find('.modal-title').text('Edit Issue Type');
+            modal.find('.submit-btn').text('Update Issue Type');
+
+            form.attr('action', updateRouteBase + '/' + issueTypeId);
+            $('#issue-type-form-method').val('PUT');
+            window.dispatchEvent(new CustomEvent('open-modal', { detail: 'issue-type-modal' }));
+        })
+        .catch(error => {
+            console.error(error);
+            alert('Failed to load issue type data.');
+        });
+};
+
+window.deleteIssueType = function (issueTypeId, btn = null) {
+    if (!confirm('Are you sure you want to delete this issue type?')) return;
+
+    const $btn = btn ? $(btn) : $();
+    $btn.prop('disabled', true);
+    const updateRouteBase = $('[data-modal-edit="issue-type-modal"]').data('updateRouteBase');
+
+    fetch(updateRouteBase + '/' + issueTypeId, {
+        method: 'DELETE',
+        headers: {
+            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+        }
+    })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                window.location.reload();
+                return;
+            }
+            throw new Error(data.message || 'Delete failed');
+        })
+        .catch(error => {
+            console.error(error);
+            alert('Failed to delete issue type.');
+            $btn.prop('disabled', false);
+        });
+};
+
+$(document).ready(function () {
+    $(document).on('click', 'button[data-modal-trigger="issue-type-modal"]', function () {
+        const modal = $('[data-modal-edit="issue-type-modal"]');
+        const form = modal.find('form');
+
+        $('#issue_type_name').val('');
+        $('#issue_type_is_active').prop('checked', true);
+
+        modal.find('.modal-title').text('Add Issue Type');
+        modal.find('.submit-btn').text('Add Issue Type');
+        form.attr('action', modal.data('storeRoute'));
+        $('#issue-type-form-method').val('POST');
+    });
+});
+</script>

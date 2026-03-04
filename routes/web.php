@@ -36,6 +36,15 @@ use App\Http\Controllers\Admin\AddonsController;
 use App\Http\Controllers\Admin\ContactUsController;
 use App\Http\Controllers\Admin\LanguagesController;
 use App\Http\Controllers\Admin\BusinessSettingsController;
+use App\Http\Controllers\Admin\BusinessGeneralSettingsController;
+use App\Http\Controllers\Admin\BusinessSetupSettingsController;
+use App\Http\Controllers\Admin\BusinessVerificationSettingsController;
+use App\Http\Controllers\Admin\BusinessAiPromptSettingsController;
+use App\Http\Controllers\Admin\BusinessCurrencySettingsController;
+use App\Http\Controllers\Admin\BusinessVatTaxSettingsController;
+use App\Http\Controllers\Admin\BusinessThemeColorsSettingsController;
+use App\Http\Controllers\Admin\BusinessSocialLinksSettingsController;
+use App\Http\Controllers\Admin\BusinessTicketIssueTypesSettingsController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\CountriesController;
@@ -227,40 +236,49 @@ Route::middleware(['auth'])->group(function () {
         Route::post('languages/{code}/delete', [LanguagesController::class, 'delete'])->name('languages.delete');
 
         Route::prefix('business-settings')->name('business_settings.')->group(function () {
-            Route::get('general', [BusinessSettingsController::class, 'general'])->name('general');
-            Route::post('general', [BusinessSettingsController::class, 'updateGeneral'])->name('general.update');
+            Route::get('general', [BusinessGeneralSettingsController::class, 'index'])->name('general');
+            Route::post('general', [BusinessGeneralSettingsController::class, 'update'])->name('general.update');
 
-            Route::get('setup', [BusinessSettingsController::class, 'setup'])->name('setup');
-            Route::post('setup', [BusinessSettingsController::class, 'updateSetup'])->name('setup.update');
+            Route::get('setup', [BusinessSetupSettingsController::class, 'index'])->name('setup');
+            Route::post('setup', [BusinessSetupSettingsController::class, 'update'])->name('setup.update');
 
-            Route::get('verification', [BusinessSettingsController::class, 'verification'])->name('verification');
-            Route::post('verification', [BusinessSettingsController::class, 'updateVerification'])->name('verification.update');
+            Route::get('verification', [BusinessVerificationSettingsController::class, 'index'])->name('verification');
+            Route::post('verification', [BusinessVerificationSettingsController::class, 'update'])->name('verification.update');
 
-            Route::get('ai-prompt', [BusinessSettingsController::class, 'aiPrompt'])->name('ai_prompt');
-            Route::post('ai-prompt', [BusinessSettingsController::class, 'updateAiPrompt'])->name('ai_prompt.update');
+            Route::get('ai-prompt', [BusinessAiPromptSettingsController::class, 'index'])->name('ai_prompt');
+            Route::post('ai-prompt', [BusinessAiPromptSettingsController::class, 'update'])->name('ai_prompt.update');
 
-            Route::get('currency', [BusinessSettingsController::class, 'currencyIndex'])->name('currency.index');
-            Route::get('currency/create', [BusinessSettingsController::class, 'currencyCreate'])->name('currency.create');
-            Route::post('currency', [BusinessSettingsController::class, 'currencyStore'])->name('currency.store');
-            Route::get('currency/{id}/edit', [BusinessSettingsController::class, 'currencyEdit'])->name('currency.edit');
-            Route::put('currency/{id}', [BusinessSettingsController::class, 'currencyUpdate'])->name('currency.update');
-            Route::delete('currency/{id}', [BusinessSettingsController::class, 'currencyDelete'])->name('currency.delete');
+            Route::get('currency', [BusinessCurrencySettingsController::class, 'index'])->name('currency.index');
+            Route::get('currency/create', [BusinessCurrencySettingsController::class, 'create'])->name('currency.create');
+            Route::post('currency', [BusinessCurrencySettingsController::class, 'store'])->name('currency.store');
+            Route::get('currency/{id}/edit', [BusinessCurrencySettingsController::class, 'edit'])->name('currency.edit');
+            Route::put('currency/{id}', [BusinessCurrencySettingsController::class, 'update'])->name('currency.update');
+            Route::delete('currency/{id}', [BusinessCurrencySettingsController::class, 'destroy'])->name('currency.delete');
 
-            Route::get('vat-tax', [BusinessSettingsController::class, 'vatTax'])->name('vat_tax');
-            Route::post('vat-tax', [BusinessSettingsController::class, 'vatTaxStore'])->name('vat_tax.store');
-            Route::put('vat-tax/{id}', [BusinessSettingsController::class, 'vatTaxUpdate'])->name('vat_tax.update');
-            Route::delete('vat-tax/{id}', [BusinessSettingsController::class, 'vatTaxDelete'])->name('vat_tax.delete');
+            Route::get('vat-tax', [BusinessVatTaxSettingsController::class, 'index'])->name('vat_tax');
+            Route::post('vat-tax', [BusinessVatTaxSettingsController::class, 'store'])->name('vat_tax.store');
+            Route::get('vat-tax/{id}/edit', [BusinessVatTaxSettingsController::class, 'edit'])->name('vat_tax.edit');
+            Route::put('vat-tax/{id}', [BusinessVatTaxSettingsController::class, 'update'])->name('vat_tax.update');
+            Route::delete('vat-tax/{id}', [BusinessVatTaxSettingsController::class, 'destroy'])->name('vat_tax.delete');
 
-            Route::get('theme-colors', [BusinessSettingsController::class, 'themeColors'])->name('theme_colors');
-            Route::post('theme-colors', [BusinessSettingsController::class, 'updateThemeColors'])->name('theme_colors.update');
+            Route::get('theme-colors', [BusinessThemeColorsSettingsController::class, 'index'])->name('theme_colors');
+            Route::post('theme-colors', [BusinessThemeColorsSettingsController::class, 'update'])->name('theme_colors.update');
+            Route::post('theme-colors/palette', [BusinessThemeColorsSettingsController::class, 'paletteStore'])->name('theme_colors.palette.store');
+            Route::get('theme-colors/palette/{id}/edit', [BusinessThemeColorsSettingsController::class, 'paletteEdit'])->name('theme_colors.palette.edit');
+            Route::put('theme-colors/palette/{id}', [BusinessThemeColorsSettingsController::class, 'paletteUpdate'])->name('theme_colors.palette.update');
+            Route::delete('theme-colors/palette/{id}', [BusinessThemeColorsSettingsController::class, 'paletteDelete'])->name('theme_colors.palette.delete');
 
-            Route::get('social-links', [BusinessSettingsController::class, 'socialLinks'])->name('social_links');
-            Route::put('social-links/{id}', [BusinessSettingsController::class, 'socialLinksUpdate'])->name('social_links.update');
+            Route::get('social-links', [BusinessSocialLinksSettingsController::class, 'index'])->name('social_links');
+            Route::post('social-links', [BusinessSocialLinksSettingsController::class, 'store'])->name('social_links.store');
+            Route::get('social-links/{id}/edit', [BusinessSocialLinksSettingsController::class, 'edit'])->name('social_links.edit');
+            Route::put('social-links/{id}', [BusinessSocialLinksSettingsController::class, 'update'])->name('social_links.update');
+            Route::delete('social-links/{id}', [BusinessSocialLinksSettingsController::class, 'destroy'])->name('social_links.delete');
 
-            Route::get('ticket-issue-types', [BusinessSettingsController::class, 'ticketIssueTypes'])->name('ticket_issue_types');
-            Route::post('ticket-issue-types', [BusinessSettingsController::class, 'ticketIssueTypesStore'])->name('ticket_issue_types.store');
-            Route::put('ticket-issue-types/{id}', [BusinessSettingsController::class, 'ticketIssueTypesUpdate'])->name('ticket_issue_types.update');
-            Route::delete('ticket-issue-types/{id}', [BusinessSettingsController::class, 'ticketIssueTypesDelete'])->name('ticket_issue_types.delete');
+            Route::get('ticket-issue-types', [BusinessTicketIssueTypesSettingsController::class, 'index'])->name('ticket_issue_types');
+            Route::post('ticket-issue-types', [BusinessTicketIssueTypesSettingsController::class, 'store'])->name('ticket_issue_types.store');
+            Route::get('ticket-issue-types/{id}/edit', [BusinessTicketIssueTypesSettingsController::class, 'edit'])->name('ticket_issue_types.edit');
+            Route::put('ticket-issue-types/{id}', [BusinessTicketIssueTypesSettingsController::class, 'update'])->name('ticket_issue_types.update');
+            Route::delete('ticket-issue-types/{id}', [BusinessTicketIssueTypesSettingsController::class, 'destroy'])->name('ticket_issue_types.delete');
         });
 
         Route::get('countries/get_data', [CountriesController::class, 'get_data'])->name('countries.get_data');

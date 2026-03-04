@@ -153,13 +153,13 @@ class MenuSeeder extends Seeder
                         'order' => 3,
                         'permission' => 'menu.view_cms_settings',
                     ],
-                    [
-                        'name' => 'Ai Prompt',
-                        'icon' => 'Bot',
-                        'route' => 'admin.business_settings.ai_prompt',
-                        'order' => 4,
-                        'permission' => 'menu.view_cms_settings',
-                    ],
+                    // [
+                    //     'name' => 'Ai Prompt',
+                    //     'icon' => 'Bot',
+                    //     'route' => 'admin.business_settings.ai_prompt',
+                    //     'order' => 4,
+                    //     'permission' => 'menu.view_cms_settings',
+                    // ],
                     [
                         'name' => 'Currency',
                         'icon' => 'Coins',

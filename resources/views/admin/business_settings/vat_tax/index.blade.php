@@ -5,70 +5,141 @@
         ['label' => 'VAT & Tax'],
     ]" />
 
-    <div class="mb-6">
-        <h1 class="text-3xl font-bold text-slate-900">VAT & Tax</h1>
-    </div>
-
-    <div class="mb-4 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sky-800">
-        <p><strong>Important Information:</strong> VAT and Taxes are calculated based on your order. If you have multiple rates active, totals will be shown in checkout.</p>
-    </div>
-
-    <div class="rounded-xl border border-slate-200 bg-white p-5">
-        <div class="mb-5">
-            <h2 class="text-2xl font-semibold">Add Tax</h2>
+    <div class="mb-8 flex items-center justify-between">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">VAT & Tax Management</h1>
         </div>
-        <form method="POST" action="{{ route('admin.business_settings.vat_tax.store') }}" class="grid gap-4 md:grid-cols-3">
-            @csrf
-            <x-form-input label="Name" name="name" :value="old('name')" placeholder="VAT, GST" required />
-            <x-form-input label="Percentage" name="percentage" type="number" min="0" step="0.01" :value="old('percentage')" required />
-            <div class="flex items-end">
-                <button type="submit" class="inline-flex items-center rounded-lg bg-pink-600 px-6 py-2 font-medium text-white hover:bg-pink-700">
-                    <i class="fas fa-plus-circle mr-2"></i>Add Tax
-                </button>
-            </div>
-        </form>
-
-        <div class="mt-6 overflow-x-auto">
-            <table class="min-w-full">
-                <thead class="bg-slate-100">
-                    <tr>
-                        <th class="px-4 py-3 text-left">SL</th>
-                        <th class="px-4 py-3 text-left">Name</th>
-                        <th class="px-4 py-3 text-left">Percentage</th>
-                        <th class="px-4 py-3 text-left">Status</th>
-                        <th class="px-4 py-3 text-left">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($taxes as $index => $tax)
-                        <tr class="border-b border-slate-100">
-                            <td class="px-4 py-3">{{ $index + 1 }}</td>
-                            <td class="px-4 py-3">{{ $tax['name'] }}</td>
-                            <td class="px-4 py-3">{{ $tax['percentage'] }}%</td>
-                            <td class="px-4 py-3">{{ !empty($tax['is_active']) ? 'Active' : 'Inactive' }}</td>
-                            <td class="px-4 py-3">
-                                <details>
-                                    <summary class="cursor-pointer rounded bg-sky-50 px-2 py-1 text-sky-700">Edit</summary>
-                                    <form method="POST" action="{{ route('admin.business_settings.vat_tax.update', $tax['id']) }}" class="mt-2 flex gap-2">
-                                        @csrf
-                                        @method('PUT')
-                                        <input type="text" name="name" value="{{ $tax['name'] }}" class="rounded border border-slate-300 px-2 py-1 text-sm">
-                                        <input type="number" name="percentage" min="0" step="0.01" value="{{ $tax['percentage'] }}" class="w-24 rounded border border-slate-300 px-2 py-1 text-sm">
-                                        <input type="hidden" name="is_active" value="0">
-                                        <label class="inline-flex items-center gap-1 text-xs"><input type="checkbox" name="is_active" value="1" @checked(!empty($tax['is_active']))>Active</label>
-                                        <button type="submit" class="rounded bg-indigo-600 px-2 py-1 text-xs text-white">Save</button>
-                                    </form>
-                                    <form method="POST" action="{{ route('admin.business_settings.vat_tax.delete', $tax['id']) }}" onsubmit="return confirm('Delete this tax?')" class="mt-1">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="rounded bg-red-50 px-2 py-1 text-xs text-red-700">Delete</button>
-                                    </form>
-                                </details>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
+        <button type="button"
+                data-modal-trigger="tax-modal"
+                @click="$dispatch('open-modal', 'tax-modal'); window.dispatchEvent(new CustomEvent('open-modal', {detail: 'tax-modal'}))"
+                class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition font-medium">
+            <i class="fas fa-plus mr-2"></i>Add Tax
+        </button>
     </div>
+
+    <x-datatable title="Tax List" id="business-tax-table" data-server-side="false" :data-order="json_encode([[0, 'asc']])">
+        <thead class="bg-gray-50">
+            <tr>
+                <th>SL</th>
+                <th>Name</th>
+                <th>Percentage</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($taxes as $index => $tax)
+                <tr>
+                    <td>{{ $index + 1 }}</td>
+                    <td>{{ $tax['name'] }}</td>
+                    <td>{{ (float) $tax['percentage'] }}%</td>
+                    <td>
+                        <span class="px-2 py-1 text-xs font-bold rounded-full {{ !empty($tax['is_active']) ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
+                            {{ !empty($tax['is_active']) ? 'Active' : 'Inactive' }}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="editTax({{ (int) $tax['id'] }})" class="px-3 py-1 text-xs font-medium rounded bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
+                                <i class="fas fa-edit"></i> Edit
+                            </button>
+                            <button type="button" onclick="deleteTax({{ (int) $tax['id'] }}, this)" class="px-3 py-1 text-xs font-medium rounded bg-red-50 text-red-700 hover:bg-red-100 transition">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            @endforeach
+        </tbody>
+    </x-datatable>
+
+    <x-dynamic-modal name="tax-modal" title="Add Tax" :action="route('admin.business_settings.vat_tax.store')" method="POST"
+                     submitText="Add Tax" submitColor="purple" :storeRoute="route('admin.business_settings.vat_tax.store')"
+                     :updateRouteBase="url('/admin/business-settings/vat-tax')">
+        @csrf
+        <input type="hidden" name="_method" id="tax-form-method" value="POST">
+        <x-input name="name" id="tax_name" label="Tax Name" type="text" :required="true" placeholder="VAT, GST" />
+        <x-input name="percentage" id="tax_percentage" label="Tax Percentage" type="number" min="0" step="0.01" :required="true" placeholder="3" />
+        <input type="hidden" name="is_active" value="0">
+        <x-checkbox name="is_active" id="tax_is_active" label="Active" :checked="true" />
+    </x-dynamic-modal>
 </x-admin-layout>
+
+<script>
+window.editTax = function (taxId) {
+    const modal = $('[data-modal-edit="tax-modal"]');
+    const form = modal.find('form');
+    const updateRouteBase = modal.data('updateRouteBase');
+
+    fetch(updateRouteBase + '/' + taxId + '/edit', {
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+        }
+    })
+        .then(response => {
+            if (!response.ok) throw new Error('Failed to fetch tax data');
+            return response.json();
+        })
+        .then(data => {
+            $('#tax_name').val(data.name || '');
+            $('#tax_percentage').val(data.percentage || 0);
+            $('#tax_is_active').prop('checked', data.is_active ? true : false);
+
+            modal.find('.modal-title').text('Edit Tax');
+            modal.find('.submit-btn').text('Update Tax');
+
+            form.attr('action', updateRouteBase + '/' + taxId);
+            $('#tax-form-method').val('PUT');
+            window.dispatchEvent(new CustomEvent('open-modal', { detail: 'tax-modal' }));
+        })
+        .catch(error => {
+            console.error(error);
+            alert('Failed to load tax data.');
+        });
+};
+
+window.deleteTax = function (taxId, btn = null) {
+    if (!confirm('Are you sure you want to delete this tax?')) return;
+
+    const $btn = btn ? $(btn) : $();
+    $btn.prop('disabled', true);
+    const updateRouteBase = $('[data-modal-edit="tax-modal"]').data('updateRouteBase');
+
+    fetch(updateRouteBase + '/' + taxId, {
+        method: 'DELETE',
+        headers: {
+            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+        }
+    })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                window.location.reload();
+                return;
+            }
+            throw new Error(data.message || 'Delete failed');
+        })
+        .catch(error => {
+            console.error(error);
+            alert('Failed to delete tax.');
+            $btn.prop('disabled', false);
+        });
+};
+
+$(document).ready(function () {
+    $(document).on('click', 'button[data-modal-trigger="tax-modal"]', function () {
+        const modal = $('[data-modal-edit="tax-modal"]');
+        const form = modal.find('form');
+        $('#tax_name').val('');
+        $('#tax_percentage').val('');
+        $('#tax_is_active').prop('checked', true);
+        modal.find('.modal-title').text('Add Tax');
+        modal.find('.submit-btn').text('Add Tax');
+        form.attr('action', modal.data('storeRoute'));
+        $('#tax-form-method').val('POST');
+    });
+});
+</script>
