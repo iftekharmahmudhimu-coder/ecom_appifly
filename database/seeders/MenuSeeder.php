@@ -157,9 +157,38 @@ class MenuSeeder extends Seeder
             [
                 'name' => 'Promotion Management',
                 'icon' => 'ticket-plus',
-                'route' => 'admin.promotion_management.promo_codes.index',
                 'order' => 10,
                 'permission' => 'menu.view_promo_codes',
+                'children' => [
+                    [
+                        'name' => 'Flash Deals',
+                        'icon' => 'Zap',
+                        'route' => 'admin.promotion_management.flash_deals.index',
+                        'order' => 1,
+                        'permission' => 'menu.view_promo_codes',
+                    ],
+                    [
+                        'name' => 'Banner Setup',
+                        'icon' => 'ImagePlus',
+                        'route' => 'admin.promotion_management.banner_setups.index',
+                        'order' => 2,
+                        'permission' => 'menu.view_promo_codes',
+                    ],
+                    [
+                        'name' => 'Ads Campaign',
+                        'icon' => 'Megaphone',
+                        'route' => 'admin.promotion_management.ads_campaigns.index',
+                        'order' => 3,
+                        'permission' => 'menu.view_promo_codes',
+                    ],
+                    [
+                        'name' => 'Promo Code',
+                        'icon' => 'TicketPercent',
+                        'route' => 'admin.promotion_management.promo_codes.index',
+                        'order' => 4,
+                        'permission' => 'menu.view_promo_codes',
+                    ],
+                ],
             ],
             [
                 'name' => 'CMS',

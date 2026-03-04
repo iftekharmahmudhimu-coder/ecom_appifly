@@ -16,6 +16,9 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\PermissionsController;
 use App\Http\Controllers\Admin\PosController;
 use App\Http\Controllers\Admin\PromoCodesController;
+use App\Http\Controllers\Admin\FlashDealsController;
+use App\Http\Controllers\Admin\BannerSetupsController;
+use App\Http\Controllers\Admin\AdsCampaignsController;
 use App\Http\Controllers\Admin\CustomersController;
 use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\RefundManagementController;
@@ -80,6 +83,21 @@ Route::middleware(['auth'])->group(function () {
         Route::prefix('promotion-management')->name('promotion_management.')->group(function () {
             Route::resource('promo-codes', PromoCodesController::class)->names('promo_codes');
             Route::get('promo-codes-data', [PromoCodesController::class, 'get_data'])->name('promo_codes.get_data');
+
+            Route::resource('flash-deals', FlashDealsController::class)
+                ->except(['show'])
+                ->names('flash_deals');
+            Route::get('flash-deals-data', [FlashDealsController::class, 'get_data'])->name('flash_deals.get_data');
+
+            Route::resource('banner-setups', BannerSetupsController::class)
+                ->except(['show'])
+                ->names('banner_setups');
+            Route::get('banner-setups-data', [BannerSetupsController::class, 'get_data'])->name('banner_setups.get_data');
+
+            Route::resource('ads-campaigns', AdsCampaignsController::class)
+                ->except(['show'])
+                ->names('ads_campaigns');
+            Route::get('ads-campaigns-data', [AdsCampaignsController::class, 'get_data'])->name('ads_campaigns.get_data');
         });
 
         // Products Management
@@ -167,10 +185,18 @@ Route::middleware(['auth'])->group(function () {
         Route::get('custom-pages', [CustomPagesController::class, 'index'])->name('custom_pages.index');
         Route::get('custom-pages/create', [CustomPagesController::class, 'create'])->name('custom_pages.create');
         Route::post('custom-pages', [CustomPagesController::class, 'store'])->name('custom_pages.store');
+        Route::get('custom-pages/{id}/edit', [CustomPagesController::class, 'edit'])->name('custom_pages.edit');
+        Route::put('custom-pages/{id}', [CustomPagesController::class, 'update'])->name('custom_pages.update');
+        Route::delete('custom-pages/{id}', [CustomPagesController::class, 'destroy'])->name('custom_pages.destroy');
 
         Route::get('site-menus', [SiteMenusController::class, 'index'])->name('site_menus.index');
+        Route::get('site-menus/create', [SiteMenusController::class, 'create'])->name('site_menus.create');
         Route::post('site-menus', [SiteMenusController::class, 'store'])->name('site_menus.store');
+        Route::get('site-menus/{id}/edit', [SiteMenusController::class, 'edit'])->name('site_menus.edit');
+        Route::put('site-menus/{id}', [SiteMenusController::class, 'update'])->name('site_menus.update');
+        Route::delete('site-menus/{id}', [SiteMenusController::class, 'destroy'])->name('site_menus.destroy');
         Route::get('footer-builder', [FooterBuilderController::class, 'index'])->name('footer_builder.index');
+        Route::post('footer-builder', [FooterBuilderController::class, 'update'])->name('footer_builder.update');
 
         Route::get('payment-gateways', [PaymentGatewaysController::class, 'index'])->name('payment_gateways.index');
         Route::post('payment-gateways/{gateway}', [PaymentGatewaysController::class, 'update'])->name('payment_gateways.update');
