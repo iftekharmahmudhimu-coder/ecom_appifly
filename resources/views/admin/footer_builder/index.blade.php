@@ -166,7 +166,7 @@
             <input type="hidden" name="blocks[__INDEX__][existing_image]" value="" class="existing-image-input">
             <div class="grid gap-4 md:grid-cols-2">
                 <div class="space-y-2">
-                    <x-label name="blocks[__INDEX__][title]" label="Block Title" />
+                    <label class="text-sm font-medium text-slate-700">Block Title</label>
                     <input type="text" name="blocks[__INDEX__][title]" placeholder="Block title" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
                 </div>
                 <div>
@@ -174,19 +174,21 @@
                         <img src="{{ \App\Services\FileUploadService::getFileUrl() }}" alt="Block image" class="h-full w-full object-cover block-image-preview">
                     </div>
                     <div class="space-y-2">
-                        <x-label name="block_images[__INDEX__]" label="Block Image (Optional)" />
+                        <label class="text-sm font-medium text-slate-700">Block Image (Optional)</label>
                         <input type="file" name="block_images[__INDEX__]" accept=".jpg,.jpeg,.png,.webp" class="block-image-input w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100">
                     </div>
                 </div>
             </div>
             <div class="mt-3 space-y-2">
-                <x-label name="blocks[__INDEX__][content]" label="Block Content" />
+                <label class="text-sm font-medium text-slate-700">Block Content</label>
                 <textarea name="blocks[__INDEX__][content]" rows="3" placeholder="Block details" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100"></textarea>
             </div>
         </div>
     </template>
 
     <script>
+        const DEFAULT_BLOCK_IMAGE = @json(\App\Services\FileUploadService::getFileUrl());
+
         const bindImagePreview = (inputId, previewId) => {
             const input = document.getElementById(inputId);
             const preview = document.getElementById(previewId);
@@ -214,7 +216,12 @@
         const blockTemplate = document.getElementById('footer-block-template');
         const addBlockButton = document.getElementById('add-footer-block');
 
+        if (!blocksContainer || !blockTemplate || !addBlockButton) {
+            console.warn('Footer block UI is not available in DOM.');
+        }
+
         const bindBlockImagePreview = (block) => {
+            if (!block) return;
             const fileInput = block.querySelector('.block-image-input');
             const preview = block.querySelector('.block-image-preview');
             if (!fileInput || !preview) return;
@@ -240,36 +247,46 @@
                 }
 
                 block.querySelectorAll('[name]').forEach((field) => {
-                    field.name = field.name.replace(/\[\d+\]/, '[' + index + ']');
+                    field.name = field.name.replace(/\[\d+\]/g, '[' + index + ']');
                 });
             });
         };
 
-        const bindRemoveButtons = () => {
-            blocksContainer.querySelectorAll('.remove-block').forEach((button) => {
-                button.onclick = () => {
-                    button.closest('.footer-block')?.remove();
-                    reindexBlocks();
-                };
-            });
-        };
-
-        addBlockButton?.addEventListener('click', () => {
-            const index = blocksContainer.querySelectorAll('.footer-block').length;
+        const createBlock = (index) => {
             let html = blockTemplate.innerHTML;
             html = html.replace(/__INDEX__/g, String(index)).replace(/__NUMBER__/g, String(index + 1));
-            blocksContainer.insertAdjacentHTML('beforeend', html);
-            const newBlock = blocksContainer.querySelectorAll('.footer-block')[index];
-            bindBlockImagePreview(newBlock);
-            bindRemoveButtons();
-            reindexBlocks();
-        });
+            const wrapper = document.createElement('div');
+            wrapper.innerHTML = html.trim();
+            const block = wrapper.firstElementChild;
+            const preview = block?.querySelector('.block-image-preview');
+            if (preview) {
+                preview.src = DEFAULT_BLOCK_IMAGE;
+            }
+            return block;
+        };
 
-        blocksContainer.querySelectorAll('.footer-block').forEach((block) => {
-            bindBlockImagePreview(block);
-        });
-        bindRemoveButtons();
-        reindexBlocks();
+        if (blocksContainer && addBlockButton) {
+            addBlockButton.addEventListener('click', () => {
+                const index = blocksContainer.querySelectorAll('.footer-block').length;
+                const block = createBlock(index);
+                if (!block) return;
+
+                blocksContainer.appendChild(block);
+                bindBlockImagePreview(block);
+                reindexBlocks();
+            });
+
+            blocksContainer.addEventListener('click', (event) => {
+                const removeButton = event.target.closest('.remove-block');
+                if (!removeButton) return;
+
+                removeButton.closest('.footer-block')?.remove();
+                reindexBlocks();
+            });
+
+            blocksContainer.querySelectorAll('.footer-block').forEach((block) => bindBlockImagePreview(block));
+            reindexBlocks();
+        }
     </script>
 </x-admin-layout>
 
