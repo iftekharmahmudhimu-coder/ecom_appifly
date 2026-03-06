@@ -192,3 +192,4 @@ class UnitsController extends Controller
             ->with('success', 'Unit deleted successfully.');
     }
 }
+

@@ -66,8 +66,7 @@
                     <div class="flex justify-between"><span>Discount Amount</span><span id="discountText">- $0.00</span></div>
                     <div class="flex justify-between"><span>Promo Discount</span><span id="promoDiscountText">- $0.00</span></div>
                     <div class="rounded bg-slate-100 p-2 text-xs font-semibold text-slate-700">VAT &amp; Taxes Summary</div>
-                    <div class="flex justify-between text-xs"><span>VAT (2%)</span><span id="vatText">$0.00</span></div>
-                    <div class="flex justify-between text-xs"><span>GST (3%)</span><span id="gstText">$0.00</span></div>
+                    <div id="taxLines" class="space-y-1"></div>
                     <div class="flex justify-between border-t border-slate-200 pt-1 font-semibold"><span>Total Tax Amount</span><span id="taxTotal">$0.00</span></div>
                 </div>
 
@@ -188,6 +187,9 @@
     @push('scripts')
     <script>
         (function () {
+            const posConfig = @json($posConfig ?? []);
+            const initialTaxes = Array.isArray(posConfig.taxes) ? posConfig.taxes : [];
+            const initialCurrency = posConfig.currency && typeof posConfig.currency === 'object' ? posConfig.currency : {};
             const state = {
                 currentPage: 1,
                 lastPage: 1,
@@ -198,14 +200,20 @@
                 activeColorId: null,
                 activeSizeId: null,
                 customer: null,
-                vatRate: 2,
-                gstRate: 3,
-                currency: 'USD',
+                taxes: initialTaxes,
+                currencyCode: initialCurrency.code || 'USD',
+                currencySymbol: initialCurrency.symbol || '$',
+                currencyPosition: initialCurrency.position === 'suffix' ? 'suffix' : 'prefix',
                 customersMap: {},
                 appliedPromo: null,
             };
 
-            const fmt = (n) => `$${Number(n || 0).toFixed(2)}`;
+            const fmt = (n) => {
+                const amount = Number(n || 0).toFixed(2);
+                return state.currencyPosition === 'suffix'
+                    ? `${amount}${state.currencySymbol}`
+                    : `${state.currencySymbol}${amount}`;
+            };
 
             function notify(message) {
                 alert(message);
@@ -440,16 +448,25 @@
                 const manualDiscount = Math.min(Number(document.getElementById('discountInput').value || 0), subtotal);
                 const promoDiscount = Math.min(Number(state.appliedPromo?.discount || 0), Math.max(subtotal - manualDiscount, 0));
                 const taxable = Math.max(subtotal - manualDiscount - promoDiscount, 0);
-                const vatAmount = taxable * (state.vatRate / 100);
-                const gstAmount = taxable * (state.gstRate / 100);
-                const taxTotal = vatAmount + gstAmount;
+                const taxEntries = (state.taxes || []).map((tax) => {
+                    const rate = Number(tax.percentage || 0);
+                    const amount = taxable * (rate / 100);
+                    return {
+                        name: tax.name || 'Tax',
+                        rate,
+                        amount,
+                    };
+                });
+                const taxTotal = taxEntries.reduce((acc, item) => acc + item.amount, 0);
                 const grandTotal = taxable + taxTotal;
+                const taxLinesWrap = document.getElementById('taxLines');
+                taxLinesWrap.innerHTML = taxEntries.length
+                    ? taxEntries.map((tax) => `<div class="flex justify-between text-xs"><span>${tax.name} (${tax.rate}%)</span><span>${fmt(tax.amount)}</span></div>`).join('')
+                    : '<div class="flex justify-between text-xs"><span>No active taxes</span><span>-</span></div>';
 
                 document.getElementById('subTotal').textContent = fmt(subtotal);
                 document.getElementById('discountText').textContent = `- ${fmt(manualDiscount)}`;
                 document.getElementById('promoDiscountText').textContent = `- ${fmt(promoDiscount)}`;
-                document.getElementById('vatText').textContent = fmt(vatAmount);
-                document.getElementById('gstText').textContent = fmt(gstAmount);
                 document.getElementById('taxTotal').textContent = fmt(taxTotal);
                 document.getElementById('grandTotal').textContent = fmt(grandTotal);
             }
@@ -627,11 +644,9 @@
                     customer_id: state.customer.id,
                     customer_address_id: document.getElementById('customerAddressSelect').value || null,
                     payment_method: document.getElementById('paymentMethod').value,
-                    currency: state.currency,
+                    currency: state.currencyCode,
                     discount_amount: Number(document.getElementById('discountInput').value || 0),
                     promo_code: (state.appliedPromo?.code || document.getElementById('promoCodeInput').value || '').trim(),
-                    vat_rate: state.vatRate,
-                    gst_rate: state.gstRate,
                     notes: isDraft ? 'Created as draft from POS' : 'Confirmed from POS',
                     items: state.cart.map((item) => ({
                         product_id: item.product_id,

@@ -106,3 +106,4 @@ class CountriesController extends Controller
         return ltrim(preg_replace('/[^0-9]/', '', $value), '+');
     }
 }
+

@@ -743,3 +743,4 @@ class ProductsController extends Controller
         return $sellerOwner || $submitterOwner;
     }
 }
+

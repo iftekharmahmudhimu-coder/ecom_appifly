@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\InteractsWithModuleSettings;
 use App\Http\Controllers\Controller;
 use App\Models\Brand;
 use App\Models\Category;
@@ -20,11 +21,20 @@ use Spatie\Permission\Models\Role;
 
 class PosController extends Controller
 {
+    use InteractsWithModuleSettings;
+
     public function index()
     {
+        $currencyConfig = $this->resolvePosCurrencyConfig();
+        $taxes = $this->resolveActivePosTaxes();
+
         return view('admin.pos.index', [
             'brands' => Brand::query()->orderBy('name')->get(['id', 'name']),
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
+            'posConfig' => [
+                'currency' => $currencyConfig,
+                'taxes' => $taxes,
+            ],
         ]);
     }
 
@@ -179,15 +189,16 @@ class PosController extends Controller
 
     public function confirmOrder(Request $request)
     {
+        $currencyConfig = $this->resolvePosCurrencyConfig();
+        $activeTaxes = $this->resolveActivePosTaxes();
+
         $validated = $request->validate([
             'customer_id' => ['required', 'exists:users,id'],
             'customer_address_id' => ['nullable', 'exists:customer_addresses,id'],
             'payment_method' => ['required', 'string', 'max:100'],
-            'currency' => ['required', 'string', 'size:3'],
+            'currency' => ['nullable', 'string', 'max:10'],
             'discount_amount' => ['nullable', 'numeric', 'min:0'],
             'promo_code' => ['nullable', 'string', 'max:100'],
-            'vat_rate' => ['nullable', 'numeric', 'min:0'],
-            'gst_rate' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'exists:products,id'],
@@ -293,12 +304,20 @@ class PosController extends Controller
             );
             $promoDiscount = min($promoResult['discount'], max($subTotal - $manualDiscount, 0));
             $taxableAmount = max($subTotal - $manualDiscount - $promoDiscount, 0);
-            $vatRate = (float) ($validated['vat_rate'] ?? 2);
-            $gstRate = (float) ($validated['gst_rate'] ?? 3);
-            $vatAmount = round(($taxableAmount * $vatRate) / 100, 2);
-            $gstAmount = round(($taxableAmount * $gstRate) / 100, 2);
-            $taxTotal = $vatAmount + $gstAmount;
+            $taxBreakdown = collect($activeTaxes)->map(function (array $tax) use ($taxableAmount) {
+                $rate = (float) ($tax['percentage'] ?? 0);
+                $amount = round(($taxableAmount * $rate) / 100, 2);
+
+                return [
+                    'name' => (string) ($tax['name'] ?? 'Tax'),
+                    'rate' => $rate,
+                    'amount' => $amount,
+                ];
+            })->values()->all();
+            $taxTotal = round(collect($taxBreakdown)->sum('amount'), 2);
             $grandTotal = round($taxableAmount + $taxTotal, 2);
+            $vatAmount = (float) ($taxBreakdown[0]['amount'] ?? 0);
+            $gstAmount = (float) ($taxBreakdown[1]['amount'] ?? 0);
 
             $order = Order::create([
                 'user_id' => (int) $validated['customer_id'],
@@ -308,7 +327,7 @@ class PosController extends Controller
                 'status' => 'pending',
                 'sub_total' => round($subTotal, 2),
                 'total_amount' => $grandTotal,
-                'currency' => strtoupper($validated['currency']),
+                'currency' => strtoupper((string) ($currencyConfig['code'] ?? 'USD')),
                 'payment_method' => $validated['payment_method'],
                 'promo_code' => $promoResult['promo']?->code,
                 'manual_discount_amount' => round($manualDiscount, 2),
@@ -354,6 +373,7 @@ class PosController extends Controller
                     'discount' => round($manualDiscount + $promoDiscount, 2),
                     'vat_amount' => $vatAmount,
                     'gst_amount' => $gstAmount,
+                    'tax_breakdown' => $taxBreakdown,
                     'tax_total' => round($taxTotal, 2),
                     'grand_total' => $grandTotal,
                 ],
@@ -499,4 +519,75 @@ class PosController extends Controller
             'discount' => round($discount, 2),
         ];
     }
+
+    private function resolvePosCurrencyConfig(): array
+    {
+        $setup = $this->getSettingArray('module_business_setup_settings', [
+            'default_currency' => 'USD ($)',
+            'currency_position' => 'prefix',
+        ]);
+        $currencies = collect($this->getSettingArray('module_business_currencies', $this->defaultCurrenciesForPos()));
+        $selected = (string) ($setup['default_currency'] ?? 'USD ($)');
+        $position = (string) ($setup['currency_position'] ?? 'prefix');
+
+        $match = $currencies->first(function ($currency) use ($selected) {
+            $name = strtoupper((string) ($currency['name'] ?? ''));
+            $symbol = (string) ($currency['symbol'] ?? '');
+            $value = trim($name.' ('.$symbol.')');
+
+            return $selected === $value || $selected === $name;
+        });
+
+        $code = strtoupper((string) ($match['name'] ?? ''));
+        $symbol = (string) ($match['symbol'] ?? '');
+
+        if ($code === '' && preg_match('/([A-Za-z]{3})/', $selected, $codeMatch)) {
+            $code = strtoupper($codeMatch[1]);
+        }
+
+        if ($symbol === '' && preg_match('/\(([^)]+)\)/', $selected, $symbolMatch)) {
+            $symbol = trim($symbolMatch[1]);
+        }
+
+        $normalizedCode = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $code), 0, 3));
+
+        return [
+            'code' => $normalizedCode !== '' ? $normalizedCode : 'USD',
+            'symbol' => $symbol !== '' ? $symbol : '$',
+            'position' => $position === 'suffix' ? 'suffix' : 'prefix',
+        ];
+    }
+
+    private function resolveActivePosTaxes(): array
+    {
+        return collect($this->getSettingArray('module_business_vat_taxes', $this->defaultVatTaxesForPos()))
+            ->filter(fn($tax) => !empty($tax['is_active']))
+            ->map(function ($tax) {
+                return [
+                    'id' => (int) ($tax['id'] ?? 0),
+                    'name' => (string) ($tax['name'] ?? 'Tax'),
+                    'percentage' => (float) ($tax['percentage'] ?? 0),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    private function defaultCurrenciesForPos(): array
+    {
+        return [
+            ['id' => 1, 'name' => 'USD', 'symbol' => '$', 'rate' => 1, 'is_default' => true, 'is_active' => true],
+            ['id' => 2, 'name' => 'EUR', 'symbol' => 'EUR', 'rate' => 1, 'is_default' => false, 'is_active' => true],
+            ['id' => 3, 'name' => 'INR', 'symbol' => 'INR', 'rate' => 82, 'is_default' => false, 'is_active' => true],
+        ];
+    }
+
+    private function defaultVatTaxesForPos(): array
+    {
+        return [
+            ['id' => 1, 'name' => 'GST', 'percentage' => 3, 'is_active' => true],
+            ['id' => 2, 'name' => 'VAT', 'percentage' => 2, 'is_active' => true],
+        ];
+    }
 }
+

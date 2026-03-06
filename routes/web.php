@@ -16,11 +16,48 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\PermissionsController;
 use App\Http\Controllers\Admin\PosController;
 use App\Http\Controllers\Admin\PromoCodesController;
+use App\Http\Controllers\Admin\FlashDealsController;
+use App\Http\Controllers\Admin\BannerSetupsController;
+use App\Http\Controllers\Admin\AdsCampaignsController;
 use App\Http\Controllers\Admin\CustomersController;
 use App\Http\Controllers\Admin\MenuController;
+use App\Http\Controllers\Admin\RefundManagementController;
+use App\Http\Controllers\Admin\WithdrawsController;
+use App\Http\Controllers\Admin\SubscriptionPlansController;
+use App\Http\Controllers\Admin\CustomPagesController;
+use App\Http\Controllers\Admin\SiteMenusController;
+use App\Http\Controllers\Admin\FooterBuilderController;
+use App\Http\Controllers\Admin\PaymentGatewaysController;
+use App\Http\Controllers\Admin\SmsConfigurationsController;
+use App\Http\Controllers\Admin\PusherConfigurationsController;
+use App\Http\Controllers\Admin\MailConfigurationsController;
+use App\Http\Controllers\Admin\FirebaseConfigurationsController;
+use App\Http\Controllers\Admin\AddonsController;
+use App\Http\Controllers\Admin\ContactUsController;
+use App\Http\Controllers\Admin\LanguagesController;
+use App\Http\Controllers\Admin\BusinessSettingsController;
+use App\Http\Controllers\Admin\BusinessGeneralSettingsController;
+use App\Http\Controllers\Admin\BusinessSetupSettingsController;
+use App\Http\Controllers\Admin\BusinessVerificationSettingsController;
+use App\Http\Controllers\Admin\BusinessAiPromptSettingsController;
+use App\Http\Controllers\Admin\BusinessCurrencySettingsController;
+use App\Http\Controllers\Admin\BusinessVatTaxSettingsController;
+use App\Http\Controllers\Admin\BusinessThemeColorsSettingsController;
+use App\Http\Controllers\Admin\BusinessSocialLinksSettingsController;
+use App\Http\Controllers\Admin\BusinessTicketIssueTypesSettingsController;
+use App\Http\Controllers\InstallController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\CountriesController;
+
+Route::prefix('install')->name('installer.')->group(function () {
+    Route::get('/', [InstallController::class, 'index'])->name('index');
+    Route::post('/complete', [InstallController::class, 'completeInstallation'])->name('complete');
+    Route::post('/purchase', [InstallController::class, 'savePurchase'])->name('purchase');
+    Route::post('/application', [InstallController::class, 'saveApplication'])->name('application');
+    Route::post('/database', [InstallController::class, 'saveDatabase'])->name('database');
+    Route::post('/run', [InstallController::class, 'runInstallation'])->name('run');
+});
 
 // Redirect home to dashboard
 Route::redirect('/', 'dashboard');
@@ -66,6 +103,21 @@ Route::middleware(['auth'])->group(function () {
         Route::prefix('promotion-management')->name('promotion_management.')->group(function () {
             Route::resource('promo-codes', PromoCodesController::class)->names('promo_codes');
             Route::get('promo-codes-data', [PromoCodesController::class, 'get_data'])->name('promo_codes.get_data');
+
+            Route::resource('flash-deals', FlashDealsController::class)
+                ->except(['show'])
+                ->names('flash_deals');
+            Route::get('flash-deals-data', [FlashDealsController::class, 'get_data'])->name('flash_deals.get_data');
+
+            Route::resource('banner-setups', BannerSetupsController::class)
+                ->except(['show'])
+                ->names('banner_setups');
+            Route::get('banner-setups-data', [BannerSetupsController::class, 'get_data'])->name('banner_setups.get_data');
+
+            Route::resource('ads-campaigns', AdsCampaignsController::class)
+                ->except(['show'])
+                ->names('ads_campaigns');
+            Route::get('ads-campaigns-data', [AdsCampaignsController::class, 'get_data'])->name('ads_campaigns.get_data');
         });
 
         // Products Management
@@ -138,6 +190,106 @@ Route::middleware(['auth'])->group(function () {
         Route::get('menus/accessible/get', [MenuController::class, 'get_accessible_menus'])->name('menus.accessible');
         Route::post('menus/{menu}/attach-permissions', [MenuController::class, 'attach_permissions'])->name('menus.attach_permissions');
         Route::delete('menus/{menu}/permissions/{permission}', [MenuController::class, 'detach_permission'])->name('menus.detach_permission');
+
+        // Business modules
+        Route::get('refunds', [RefundManagementController::class, 'index'])->name('refunds.index');
+        Route::get('withdraws', [WithdrawsController::class, 'index'])->name('withdraws.index');
+        Route::post('withdraws', [WithdrawsController::class, 'store'])->name('withdraws.store');
+        Route::post('withdraws/status', [WithdrawsController::class, 'updateStatus'])->name('withdraws.status');
+
+        Route::get('subscription-plans', [SubscriptionPlansController::class, 'index'])->name('subscription_plans.index');
+        Route::get('subscription-plans/create', [SubscriptionPlansController::class, 'create'])->name('subscription_plans.create');
+        Route::post('subscription-plans', [SubscriptionPlansController::class, 'store'])->name('subscription_plans.store');
+        Route::post('subscription-plans/{id}/delete', [SubscriptionPlansController::class, 'delete'])->name('subscription_plans.delete');
+
+        Route::get('custom-pages', [CustomPagesController::class, 'index'])->name('custom_pages.index');
+        Route::get('custom-pages/create', [CustomPagesController::class, 'create'])->name('custom_pages.create');
+        Route::post('custom-pages', [CustomPagesController::class, 'store'])->name('custom_pages.store');
+        Route::get('custom-pages/{id}/edit', [CustomPagesController::class, 'edit'])->name('custom_pages.edit');
+        Route::put('custom-pages/{id}', [CustomPagesController::class, 'update'])->name('custom_pages.update');
+        Route::delete('custom-pages/{id}', [CustomPagesController::class, 'destroy'])->name('custom_pages.destroy');
+
+        Route::get('site-menus', [SiteMenusController::class, 'index'])->name('site_menus.index');
+        Route::get('site-menus/create', [SiteMenusController::class, 'create'])->name('site_menus.create');
+        Route::post('site-menus', [SiteMenusController::class, 'store'])->name('site_menus.store');
+        Route::get('site-menus/{id}/edit', [SiteMenusController::class, 'edit'])->name('site_menus.edit');
+        Route::put('site-menus/{id}', [SiteMenusController::class, 'update'])->name('site_menus.update');
+        Route::delete('site-menus/{id}', [SiteMenusController::class, 'destroy'])->name('site_menus.destroy');
+        Route::get('footer-builder', [FooterBuilderController::class, 'index'])->name('footer_builder.index');
+        Route::post('footer-builder', [FooterBuilderController::class, 'update'])->name('footer_builder.update');
+
+        Route::get('payment-gateways', [PaymentGatewaysController::class, 'index'])->name('payment_gateways.index');
+        Route::post('payment-gateways/{gateway}', [PaymentGatewaysController::class, 'update'])->name('payment_gateways.update');
+
+        Route::get('sms-configurations', [SmsConfigurationsController::class, 'index'])->name('sms_config.index');
+        Route::post('sms-configurations/{provider}', [SmsConfigurationsController::class, 'update'])->name('sms_config.update');
+        Route::get('pusher-configurations', [PusherConfigurationsController::class, 'index'])->name('pusher_config.index');
+        Route::post('pusher-configurations', [PusherConfigurationsController::class, 'update'])->name('pusher_config.update');
+        Route::get('mail-configurations', [MailConfigurationsController::class, 'index'])->name('mail_config.index');
+        Route::post('mail-configurations', [MailConfigurationsController::class, 'update'])->name('mail_config.update');
+        Route::post('mail-configurations/test', [MailConfigurationsController::class, 'test'])->name('mail_config.test');
+
+        Route::get('firebase-configurations', [FirebaseConfigurationsController::class, 'index'])->name('firebase_config.index');
+        Route::post('firebase-configurations', [FirebaseConfigurationsController::class, 'update'])->name('firebase_config.update');
+        Route::get('push-notifications', [FirebaseConfigurationsController::class, 'pushIndex'])->name('push_notifications.index');
+        Route::post('push-notifications', [FirebaseConfigurationsController::class, 'sendPush'])->name('push_notifications.send');
+
+        Route::get('addons', [AddonsController::class, 'index'])->name('addons.index');
+        Route::post('addons/upload', [AddonsController::class, 'upload'])->name('addons.upload');
+        Route::post('addons/{id}/toggle', [AddonsController::class, 'toggle'])->name('addons.toggle');
+        Route::get('contact-us', [ContactUsController::class, 'index'])->name('contact_us.index');
+        Route::post('contact-us', [ContactUsController::class, 'update'])->name('contact_us.update');
+
+        Route::get('languages', [LanguagesController::class, 'index'])->name('languages.index');
+        Route::post('languages', [LanguagesController::class, 'store'])->name('languages.store');
+        Route::post('languages/{code}/default', [LanguagesController::class, 'setDefault'])->name('languages.default');
+        Route::post('languages/{code}/delete', [LanguagesController::class, 'delete'])->name('languages.delete');
+
+        Route::prefix('business-settings')->name('business_settings.')->group(function () {
+            Route::get('general', [BusinessGeneralSettingsController::class, 'index'])->name('general');
+            Route::post('general', [BusinessGeneralSettingsController::class, 'update'])->name('general.update');
+
+            Route::get('setup', [BusinessSetupSettingsController::class, 'index'])->name('setup');
+            Route::post('setup', [BusinessSetupSettingsController::class, 'update'])->name('setup.update');
+
+            Route::get('verification', [BusinessVerificationSettingsController::class, 'index'])->name('verification');
+            Route::post('verification', [BusinessVerificationSettingsController::class, 'update'])->name('verification.update');
+
+            Route::get('ai-prompt', [BusinessAiPromptSettingsController::class, 'index'])->name('ai_prompt');
+            Route::post('ai-prompt', [BusinessAiPromptSettingsController::class, 'update'])->name('ai_prompt.update');
+
+            Route::get('currency', [BusinessCurrencySettingsController::class, 'index'])->name('currency.index');
+            Route::get('currency/create', [BusinessCurrencySettingsController::class, 'create'])->name('currency.create');
+            Route::post('currency', [BusinessCurrencySettingsController::class, 'store'])->name('currency.store');
+            Route::get('currency/{id}/edit', [BusinessCurrencySettingsController::class, 'edit'])->name('currency.edit');
+            Route::put('currency/{id}', [BusinessCurrencySettingsController::class, 'update'])->name('currency.update');
+            Route::delete('currency/{id}', [BusinessCurrencySettingsController::class, 'destroy'])->name('currency.delete');
+
+            Route::get('vat-tax', [BusinessVatTaxSettingsController::class, 'index'])->name('vat_tax');
+            Route::post('vat-tax', [BusinessVatTaxSettingsController::class, 'store'])->name('vat_tax.store');
+            Route::get('vat-tax/{id}/edit', [BusinessVatTaxSettingsController::class, 'edit'])->name('vat_tax.edit');
+            Route::put('vat-tax/{id}', [BusinessVatTaxSettingsController::class, 'update'])->name('vat_tax.update');
+            Route::delete('vat-tax/{id}', [BusinessVatTaxSettingsController::class, 'destroy'])->name('vat_tax.delete');
+
+            Route::get('theme-colors', [BusinessThemeColorsSettingsController::class, 'index'])->name('theme_colors');
+            Route::post('theme-colors', [BusinessThemeColorsSettingsController::class, 'update'])->name('theme_colors.update');
+            Route::post('theme-colors/palette', [BusinessThemeColorsSettingsController::class, 'paletteStore'])->name('theme_colors.palette.store');
+            Route::get('theme-colors/palette/{id}/edit', [BusinessThemeColorsSettingsController::class, 'paletteEdit'])->name('theme_colors.palette.edit');
+            Route::put('theme-colors/palette/{id}', [BusinessThemeColorsSettingsController::class, 'paletteUpdate'])->name('theme_colors.palette.update');
+            Route::delete('theme-colors/palette/{id}', [BusinessThemeColorsSettingsController::class, 'paletteDelete'])->name('theme_colors.palette.delete');
+
+            Route::get('social-links', [BusinessSocialLinksSettingsController::class, 'index'])->name('social_links');
+            Route::post('social-links', [BusinessSocialLinksSettingsController::class, 'store'])->name('social_links.store');
+            Route::get('social-links/{id}/edit', [BusinessSocialLinksSettingsController::class, 'edit'])->name('social_links.edit');
+            Route::put('social-links/{id}', [BusinessSocialLinksSettingsController::class, 'update'])->name('social_links.update');
+            Route::delete('social-links/{id}', [BusinessSocialLinksSettingsController::class, 'destroy'])->name('social_links.delete');
+
+            Route::get('ticket-issue-types', [BusinessTicketIssueTypesSettingsController::class, 'index'])->name('ticket_issue_types');
+            Route::post('ticket-issue-types', [BusinessTicketIssueTypesSettingsController::class, 'store'])->name('ticket_issue_types.store');
+            Route::get('ticket-issue-types/{id}/edit', [BusinessTicketIssueTypesSettingsController::class, 'edit'])->name('ticket_issue_types.edit');
+            Route::put('ticket-issue-types/{id}', [BusinessTicketIssueTypesSettingsController::class, 'update'])->name('ticket_issue_types.update');
+            Route::delete('ticket-issue-types/{id}', [BusinessTicketIssueTypesSettingsController::class, 'destroy'])->name('ticket_issue_types.delete');
+        });
 
         Route::get('countries/get_data', [CountriesController::class, 'get_data'])->name('countries.get_data');
         Route::resource('countries', CountriesController::class);

@@ -113,6 +113,20 @@ return [
             // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
         ],
 
+        'license' => [
+            'driver' => env('LICENSE_DB_CONNECTION', 'mysql'),
+            'host' => env('LICENSE_DB_HOST', '127.0.0.1'),
+            'port' => env('LICENSE_DB_PORT', '3306'),
+            'database' => env('LICENSE_DB_DATABASE', ''),
+            'username' => env('LICENSE_DB_USERNAME', ''),
+            'password' => env('LICENSE_DB_PASSWORD', ''),
+            'charset' => env('LICENSE_DB_CHARSET', 'utf8mb4'),
+            'collation' => env('LICENSE_DB_COLLATION', 'utf8mb4_unicode_ci'),
+            'prefix' => '',
+            'strict' => true,
+            'engine' => null,
+        ],
+
     ],
 
     /*

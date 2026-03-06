@@ -2,17 +2,19 @@
 
 namespace App\Models;
 
+use App\Models\Order;
 use App\Models\Seller;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable, HasRoles;
+    use HasApiTokens, HasFactory, Notifiable, HasRoles;
 
     protected string $guard_name = 'web';
 
@@ -145,6 +147,11 @@ class User extends Authenticatable
     public function addresses()
     {
         return $this->hasMany(CustomerAddress::class)->latest();
+    }
+
+    public function orders()
+    {
+        return $this->hasMany(Order::class)->latest();
     }
 }
 

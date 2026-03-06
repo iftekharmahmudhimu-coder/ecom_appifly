@@ -166,3 +166,4 @@ class SettingsController extends Controller
         return ['status' => 'success', 'message' => 'All permissions correct'];
     }
 }
+

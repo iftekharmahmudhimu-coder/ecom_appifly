@@ -94,6 +94,8 @@ class PermissionSeeder extends Seeder
             'controller.products.create',
             'controller.products.edit',
             'controller.products.delete',
+            'controller.withdraws.view',
+            'controller.withdraws.create',
         ];
         $userPermissions = array_values(array_filter($userPermissions, function ($permission) use ($allPermissions) {
             return in_array($permission, $allPermissions, true);

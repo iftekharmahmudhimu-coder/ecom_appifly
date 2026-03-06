@@ -212,3 +212,4 @@ class CategoriesController extends Controller
         }
     }
 }
+

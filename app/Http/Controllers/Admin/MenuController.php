@@ -241,3 +241,4 @@ class MenuController extends Controller
         return redirect()->back()->with('success', 'Permission removed successfully.');
     }
 }
+
